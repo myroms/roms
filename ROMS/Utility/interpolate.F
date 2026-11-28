@@ -126,8 +126,8 @@
 !
 !  Interpolation methods available
 !
-      integer, parameter :: BilinearMethod = 0    ! bilinear
-      integer, parameter :: BicubicMethod = 1     ! bicubic
+      integer, public, parameter :: BilinearMethod = 0    ! bilinear
+      integer, public, parameter :: BicubicMethod = 1     ! bicubic
 !
 !-----------------------------------------------------------------------
 !  Interface for same name routine overloading.
