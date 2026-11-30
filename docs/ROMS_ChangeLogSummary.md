@@ -1,6 +1,7 @@
 # ROMS GitHub Change Log Summary
 | Hash | Date | Description |
 |:-------|:-----|:------------|
+| **614c1e8c** | 2026-11-24 | Updated Change Log Summary |
 | **6be41da9** | 2026-11-24 | Added Change Log Summary |
 | **b2c3c813** | 2026-11-19 | Implementing a new Data Assimilation Observation Operator (#62) |
 | **31cabd31** | 2026-09-28 | Allowing larger ESMF/NUOPC coupling timestep (#83) |
