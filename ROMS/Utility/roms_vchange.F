@@ -281,7 +281,7 @@
           IF (hofxID.ne.iADM) THEN
             CALL self%HF_radar (ng, tile, model, hofxID, varname,       &
      &                          field)
-            self%field2d(is:ie,js:je) => field(is:ie,js:je,1)
+            self%field2d(is:,js:) => field(is:ie,js:je,1)
             deallocate (field)
 
 #  ifdef ADJOINT
@@ -890,10 +890,10 @@
         DO k=ks,ke
           DO j=js,je
             DO i=is,ie
-!^            self%Uc(is:ie,js:je,ks:ke) => OCEAN(ng)%tl_u(is:ie,js:je, &
-!^   &                                                     ks:ke,NOUT)
-!^            self%Vc(is:ie,js:je,ks:ke) => OCEAN(ng)%tl_v(is:ie,js:je, &
-!^   &                                                     ks:ke,NOUT)
+!^            self%Uc(is:,js:,ks:) => OCEAN(ng)%tl_u(is:ie,js:je,       &
+!^   &                                               ks:ke,NOUT)
+!^            self%Vc(is:,js:,ks:) => OCEAN(ng)%tl_v(is:ie,js:je,       &
+!^   &                                               ks:ke,NOUT)
 !^
               OCEAN(ng)%f_v(i,j,k)=OCEAN(ng)%f_v(i,j,k)+                &
      &                             ad_self%Vc(i,j,k)
