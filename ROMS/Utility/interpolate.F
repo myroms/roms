@@ -83,7 +83,7 @@
 !  Set ROMS interpolation structure for Object Oriented Programming.
 !-----------------------------------------------------------------------
 !
-      TYPE :: roms_interp_type
+      TYPE, PUBLIC :: roms_interp_type
 
         logical :: rectangular = .FALSE.            ! plaid grid switch
 !
@@ -126,8 +126,8 @@
 !
 !  Interpolation methods available
 !
-      integer, parameter :: BilinearMethod = 0    ! bilinear
-      integer, parameter :: BicubicMethod = 1     ! bicubic
+      integer, public, parameter :: BilinearMethod = 0    ! bilinear
+      integer, public, parameter :: BicubicMethod = 1     ! bicubic
 !
 !-----------------------------------------------------------------------
 !  Interface for same name routine overloading.
