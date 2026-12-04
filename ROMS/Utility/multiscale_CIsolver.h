@@ -1388,7 +1388,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_r(i,j))
                END DO
              END IF
            CASE (u2dvar)
@@ -1400,7 +1400,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_u(i,j))
                END DO
              END IF
            CASE (v2dvar)
@@ -1412,7 +1412,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_v(i,j))
                END DO
              END IF
         END SELECT
@@ -1722,7 +1722,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_r(i,j))
                END DO
              END IF
            CASE (u2dvar)
@@ -1734,7 +1734,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_u(i,j))
                END DO
              END IF
            CASE (v2dvar)
@@ -1746,7 +1746,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_v(i,j))
                END DO
              END IF
         END SELECT
@@ -2136,7 +2136,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_r(i,j))
                END DO
              END IF
            CASE (u3dvar)
@@ -2148,7 +2148,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_u(i,j))
                END DO
              END IF
            CASE (v3dvar)
@@ -2160,7 +2160,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_v(i,j))
                END DO
              END IF
         END SELECT
@@ -2486,7 +2486,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_r(i,j))
                END DO
              END IF
            CASE (u3dvar)
@@ -2498,7 +2498,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_u(i,j))
                END DO
              END IF
            CASE (v3dvar)
@@ -2510,7 +2510,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_v(i,j))
                END DO
              END IF
         END SELECT
