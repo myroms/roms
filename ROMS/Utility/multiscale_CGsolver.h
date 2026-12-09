@@ -848,7 +848,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_r(i,j))
 # ifdef MASKING
                  tl_A(i)=GRID(ng)%rmask(i,j)*tl_A(i)
 # endif
@@ -866,7 +866,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_u(i,j))
 # ifdef MASKING
                  tl_A(i)=GRID(ng)%umask(i,j)*tl_A(i)
 # endif
@@ -884,7 +884,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_v(i,j))
 # ifdef MASKING
                  tl_A(i)=GRID(ng)%vmask(i,j)*tl_A(i)
 # endif
@@ -1257,7 +1257,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_r(i,j))
 #  ifdef MASKING
                  DO k=1,N(ng)
                    tl_A(i,k)=GRID(ng)%rmask(i,j)*tl_A(i,k)
@@ -1279,7 +1279,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_u(i,j))
 #  ifdef MASKING
                  DO k=1,N(ng)
                    tl_A(i,k)=GRID(ng)%umask(i,j)*tl_A(i,k)
@@ -1301,7 +1301,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_v(i,j))
 #  ifdef MASKING
                  DO k=1,N(ng)
                    tl_A(i,k)=GRID(ng)%vmask(i,j)*tl_A(i,k)

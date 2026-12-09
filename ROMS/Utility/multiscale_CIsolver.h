@@ -1376,6 +1376,9 @@
       END SELECT
 !
 !  Set control variable squared root area scale.
+# ifdef MASKING
+!  Apply Land/Sea mask to inital boundary array.
+# endif
 !
       IF (Lboundary(ibry)) THEN
         SELECT CASE (ctype)
@@ -1384,11 +1387,17 @@
                i=BOUNDS(ng)%edge(ibry,r2dvar)
                DO j=Jmin,Jmax
                  tl_scale(j)=SQRT(GRID(ng)%on_r(i,j))
+# ifdef MASKING
+                 tl_A(j)=tl_A(j)*GRID(ng)%rmask(i,j)
+# endif
                END DO
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_r(i,j))
+# ifdef MASKING
+                 tl_A(i)=tl_A(i)*GRID(ng)%rmask(i,j)
+# endif
                END DO
              END IF
            CASE (u2dvar)
@@ -1396,11 +1405,17 @@
                i=BOUNDS(ng)%edge(ibry,u2dvar)
                DO j=Jmin,Jmax
                  tl_scale(j)=SQRT(GRID(ng)%on_u(i,j))
+# ifdef MASKING
+                 tl_A(j)=tl_A(j)*GRID(ng)%umask(i,j)
+# endif
                END DO
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_u(i,j))
+# ifdef MASKING
+                 tl_A(i)=tl_A(i)*GRID(ng)%umask(i,j)
+# endif
                END DO
              END IF
            CASE (v2dvar)
@@ -1408,11 +1423,17 @@
                i=BOUNDS(ng)%edge(ibry,v2dvar)
                DO j=Jmin,Jmax
                  tl_scale(j)=SQRT(GRID(ng)%on_v(i,j))
+# ifdef MASKING
+                 tl_A(j)=tl_A(j)*GRID(ng)%vmask(i,j)
+# endif
                END DO
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_v(i,j))
+# ifdef MASKING
+                 tl_A(i)=tl_A(i)*GRID(ng)%vmask(i,j)
+# endif
                END DO
              END IF
         END SELECT
@@ -1722,7 +1743,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_r(i,j))
                END DO
              END IF
            CASE (u2dvar)
@@ -1734,7 +1755,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_u(i,j))
                END DO
              END IF
            CASE (v2dvar)
@@ -1746,7 +1767,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_v(i,j))
                END DO
              END IF
         END SELECT
@@ -1992,6 +2013,64 @@
         END SELECT
 !
       END DO KDIFF_ITER
+
+#  ifdef MASKING
+!
+!  Adjoint of apply Land/Sea mask to initial boundary array.
+!
+      IF (Lboundary(ibry)) THEN
+        SELECT CASE (ctype)
+           CASE (r2dvar)
+             IF ((ibry.eq.iwest).or.(ibry.eq.ieast)) THEN
+               i=BOUNDS(ng)%edge(ibry,r2dvar)
+               DO j=Jmin,Jmax
+!^               tl_A(j)=tl_A(j)*GRID(ng)%rmask(i,j)
+!^
+                 ad_A(j)=ad_A(j)*GRID(ng)%rmask(i,j)
+               END DO
+             ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
+               j=BOUNDS(ng)%edge(ibry,r2dvar)
+               DO i=Imin,Imax
+!^               tl_A(i)=tl_A(i)*GRID(ng)%rmask(i,j)
+!^
+                 ad_A(i)=ad_A(i)*GRID(ng)%rmask(i,j)
+               END DO
+             END IF
+           CASE (u2dvar)
+             IF ((ibry.eq.iwest).or.(ibry.eq.ieast)) THEN
+               i=BOUNDS(ng)%edge(ibry,u2dvar)
+               DO j=Jmin,Jmax
+!^               tl_A(j)=tl_A(j)*GRID(ng)%umask(i,j)
+!^
+                 ad_A(j)=ad_A(j)*GRID(ng)%umask(i,j)
+               END DO
+             ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
+               j=BOUNDS(ng)%edge(ibry,u2dvar)
+               DO i=Imin,Imax
+!^               tl_A(i)=tl_A(i)*GRID(ng)%umask(i,j)
+!^
+                 ad_A(i)=ad_A(i)*GRID(ng)%umask(i,j)
+               END DO
+             END IF
+           CASE (v2dvar)
+             IF ((ibry.eq.iwest).or.(ibry.eq.ieast)) THEN
+               i=BOUNDS(ng)%edge(ibry,v2dvar)
+               DO j=Jmin,Jmax
+!^               tl_A(j)=tl_A(j)*GRID(ng)%vmask(i,j)
+!^
+                 ad_A(j)=ad_A(j)*GRID(ng)%vmask(i,j)
+               END DO
+             ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
+               j=BOUNDS(ng)%edge(ibry,v2dvar)
+               DO i=Imin,Imax
+!^               tl_A(i)=tl_A(i)*GRID(ng)%vmask(i,j)
+!^
+                 ad_A(i)=ad_A(i)*GRID(ng)%vmask(i,j)
+               END DO
+             END IF
+        END SELECT
+      END IF
+#  endif
 !
 !  Nullify local pointers.
 !
@@ -2124,6 +2203,9 @@
       END SELECT
 !
 !  Set control variable squared root area scale.
+# ifdef MASKING
+!  Apply Land/Sea mask to inital boundary array.
+# endif
 !
       IF (Lboundary(ibry)) THEN
         SELECT CASE (ctype)
@@ -2132,11 +2214,21 @@
                i=BOUNDS(ng)%edge(ibry,r2dvar)
                DO j=Jmin,Jmax
                  tl_scale(j)=SQRT(GRID(ng)%on_r(i,j))
+# ifdef MASKING
+                 DO k=1,N(ng)
+                   tl_A(j,k)=tl_A(j,k)*GRID(ng)%rmask(i,j)
+                 END DO
+# endif
                END DO
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_r(i,j))
+# ifdef MASKING
+                 DO k=1,N(ng)
+                   tl_A(i,k)=tl_A(i,k)*GRID(ng)%rmask(i,j)
+                 END DO
+# endif
                END DO
              END IF
            CASE (u3dvar)
@@ -2144,11 +2236,21 @@
                i=BOUNDS(ng)%edge(ibry,u2dvar)
                DO j=Jmin,Jmax
                  tl_scale(j)=SQRT(GRID(ng)%on_u(i,j))
+# ifdef MASKING
+                 DO k=1,N(ng)
+                   tl_A(j,k)=tl_A(j,k)*GRID(ng)%umask(i,j)
+                 END DO
+# endif
                END DO
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_u(i,j))
+# ifdef MASKING
+                 DO k=1,N(ng)
+                   tl_A(i,k)=tl_A(i,k)*GRID(ng)%umask(i,j)
+                 END DO
+# endif
                END DO
              END IF
            CASE (v3dvar)
@@ -2156,11 +2258,21 @@
                i=BOUNDS(ng)%edge(ibry,v2dvar)
                DO j=Jmin,Jmax
                  tl_scale(j)=SQRT(GRID(ng)%on_v(i,j))
+# ifdef MASKING
+                 DO k=1,N(ng)
+                   tl_A(j,k)=tl_A(j,k)*GRID(ng)%vmask(i,j)
+                 END DO
+# endif
                END DO
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 tl_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 tl_scale(i)=SQRT(GRID(ng)%om_v(i,j))
+# ifdef MASKING
+                 DO k=1,N(ng)
+                   tl_A(i,k)=tl_A(i,k)*GRID(ng)%vmask(i,j)
+                 END DO
+# endif
                END DO
              END IF
         END SELECT
@@ -2486,7 +2598,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,r2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_r(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_r(i,j))
                END DO
              END IF
            CASE (u3dvar)
@@ -2498,7 +2610,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,u2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_u(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_u(i,j))
                END DO
              END IF
            CASE (v3dvar)
@@ -2510,7 +2622,7 @@
              ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
                j=BOUNDS(ng)%edge(ibry,v2dvar)
                DO i=Imin,Imax
-                 ad_scale(i)=SQRT(GRID(ng)%on_v(i,j))
+                 ad_scale(i)=SQRT(GRID(ng)%om_v(i,j))
                END DO
              END IF
         END SELECT
@@ -2780,6 +2892,76 @@
         END DO LEVEL_LOOP1
 !
       END DO KDIFF_ITER
+
+# ifdef MASKING
+!
+!  Adjoint of apply Land/Sea mask to initial boundary array.  
+!
+      IF (Lboundary(ibry)) THEN
+        SELECT CASE (ctype)
+           CASE (r3dvar)
+             IF ((ibry.eq.iwest).or.(ibry.eq.ieast)) THEN
+               i=BOUNDS(ng)%edge(ibry,r2dvar)
+               DO j=Jmin,Jmax
+                 DO k=1,N(ng)
+!^                 tl_A(j,k)=tl_A(j,k)*GRID(ng)%rmask(i,j)
+!^
+                   ad_A(j,k)=ad_A(j,k)*GRID(ng)%rmask(i,j)
+                 END DO
+               END DO
+             ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
+               j=BOUNDS(ng)%edge(ibry,r2dvar)
+               DO i=Imin,Imax
+                 DO k=1,N(ng)
+!^                 tl_A(i,k)=tl_A(i,k)*GRID(ng)%rmask(i,j)
+!^
+                   ad_A(i,k)=ad_A(i,k)*GRID(ng)%rmask(i,j)
+                 END DO
+               END DO
+             END IF
+           CASE (u3dvar)
+             IF ((ibry.eq.iwest).or.(ibry.eq.ieast)) THEN
+               i=BOUNDS(ng)%edge(ibry,u2dvar)
+               DO j=Jmin,Jmax
+                 DO k=1,N(ng)
+!^                 tl_A(j,k)=tl_A(j,k)*GRID(ng)%umask(i,j)
+!^
+                   ad_A(j,k)=ad_A(j,k)*GRID(ng)%umask(i,j)
+                 END DO
+               END DO
+             ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
+               j=BOUNDS(ng)%edge(ibry,u2dvar)
+               DO i=Imin,Imax
+                 DO k=1,N(ng)
+!^                 tl_A(i,k)=tl_A(i,k)*GRID(ng)%umask(i,j)
+!^
+                   ad_A(i,k)=ad_A(i,k)*GRID(ng)%umask(i,j)
+                 END DO
+               END DO
+             END IF
+           CASE (v3dvar)
+             IF ((ibry.eq.iwest).or.(ibry.eq.ieast)) THEN
+               i=BOUNDS(ng)%edge(ibry,v2dvar)
+               DO j=Jmin,Jmax
+                 DO k=1,N(ng)
+!^                 tl_A(j,k)=tl_A(j,k)*GRID(ng)%vmask(i,j)
+!^
+                   ad_A(j,k)=ad_A(j,k)*GRID(ng)%vmask(i,j)
+                 END DO
+               END DO
+             ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
+               j=BOUNDS(ng)%edge(ibry,v2dvar)
+               DO i=Imin,Imax
+                 DO k=1,N(ng)
+!^                 tl_A(i,k)=tl_A(i,k)*GRID(ng)%vmask(i,j)
+!^
+                   ad_A(i,k)=ad_A(i,k)*GRID(ng)%vmask(i,j)
+                 END DO
+               END DO
+             END IF
+        END SELECT
+      END IF
+# endif
 !
 !  Nullify local pointers.
 !
