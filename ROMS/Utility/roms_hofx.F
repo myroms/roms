@@ -58,16 +58,16 @@
         integer :: LBi,  UBi,  LBj,  UBj            ! array bounds
         integer :: Imin, Imax, Jmin, Jmax           ! global bounds
 !
-!  Application global fields required for spatial averaging operators.
+!  Application GLOBAL fields required for spatial averaging operators.
 !
-        real (r8), pointer :: area(:,:) => NULL()   ! grid area
-        real (r8), pointer :: dx(:,:)   => NULL()   ! X-grid spacing
-        real (r8), pointer :: dy(:,:)   => NULL()   ! Y-grid spacing
+        real (r8), pointer :: area(:,:)             ! grid area
+        real (r8), pointer :: dx(:,:)               ! X-grid spacing
+        real (r8), pointer :: dy(:,:)               ! Y-grid spacing
 # ifdef MASKING
-        real (r8), pointer :: mask(:,:) => NULL()   ! land-sea mask
+        real (r8), pointer :: mask(:,:)             ! land-sea mask
 # endif
 !
-!  Generic global state variables to facilitate area averaging. The
+!  Generic GLOBAL state variables to facilitate area averaging. The
 !  area averaging is only supported for 2D fields (ADT/SSH, SSS, SST,
 !  UV_codar).
 !
@@ -250,6 +250,7 @@
       PUBLIC  :: hofx_initialize
       PUBLIC  :: hofx_run
       PUBLIC  :: hofx_finalize
+      PUBLIC  :: hofx_deallocate
       PRIVATE :: hofx_output_dav
       PRIVATE :: hofx_output_ioda
       PRIVATE
@@ -290,11 +291,16 @@
       END DO
 !
 !  If applicable, allocate and initialize global grid geometry needed
-!  for area-averaged H(x) operators. The needed variables are set in
-!  "set_grid" after processing application geometry arrays.
+!  for area-averaged H(x) operators.
 !
-      IF (.not.allocated(geom_hofx)) THEN
-        allocate ( geom_hofx(Ngrids) )
+!  NOTE: The creation of the "geom_hofx" object is delayed after
+!        processing application geometry arrays. It is done in routine
+!        "set_grid,F".
+!
+      IF (AreaAveragedOperator) THEN
+        IF (.not.allocated(geom_hofx)) THEN
+          allocate ( geom_hofx(Ngrids) )
+        END IF
       END IF
 
 # ifdef NONLINEAR
@@ -679,6 +685,73 @@
       END SUBROUTINE hofx_finalize
 !
 !-----------------------------------------------------------------------
+!  It deallocates H(x) object(s).
+!
+      SUBROUTINE hofx_deallocate (ng)
+!
+      integer,          intent(in   ) :: ng     ! nested grid
+!
+!  Deallocate global grid geometry object used in area-averaged H(x).
+!
+      IF (allocated(geom_hofx)) THEN
+        CALL geom_hofx(ng)%destroy ()
+        IF (ng.eq.Ngrids) THEN
+          deallocate (geom_hofx)
+        END IF
+      END IF
+
+# ifdef NONLINEAR
+!
+!  Deallocate nonlinear H(x) object.
+!
+      IF (allocated(nlm_hofx)) THEN
+        CALL nlm_hofx(ng)%destroy ()
+        IF (ng.eq.Ngrids) THEN
+          deallocate (nlm_hofx)
+        END IF
+      END IF
+
+#  ifndef VERIFICATION
+!
+!  Deallocate background error H(x) object.
+!
+      IF (allocated(berr_hofx)) THEN
+        CALL berr_hofx(ng)%destroy ()
+        IF (ng.eq.Ngrids) THEN
+          deallocate (berr_hofx)
+        END IF
+      END IF
+#  endif
+# endif
+
+# if defined FOUR_DVAR && defined TLM_OBS
+!
+!  Deallocate tangent linear H(x) object.
+!
+      IF (allocated(tlm_hofx)) THEN
+        CALL tlm_hofx(ng)%destroy ()
+        IF (ng.eq.Ngrids) THEN
+          deallocate (tlm_hofx)
+        END IF
+      END IF
+# endif
+
+# if defined FOUR_DVAR && defined ADJOINT
+!
+!  Deallocate adjoint H^(x) object.
+!
+      IF (allocated(adm_hofx)) THEN
+        CALL adm_hofx(ng)%destroy ()
+        IF (ng.eq.Ngrids) THEN
+          deallocate (adm_hofx)
+        END IF
+      END IF
+# endif
+!
+      RETURN
+      END SUBROUTINE hofx_deallocate
+!
+!-----------------------------------------------------------------------
 !  It writes aggregated H(x) and observation data to a single Data
 !  Assimilation Variables (DAV) NetCDF output file.
 !
@@ -692,7 +765,7 @@
 !
       logical,            allocatable :: Laccept(:)
       integer,          pointer, save :: Iwork(:) => NULL()
-      real (r8),        pointer, save :: Rwork(:) => NULL()
+      real(r8),         pointer, save :: Rwork(:) => NULL()
 !
       character (len=*),    parameter :: MyFile =                       &
      &    __FILE__//", hofx_output_dav"
@@ -707,6 +780,16 @@
       Laccept = ObsScale.gt.0.0_r8
       Nsum = SUM(ObsScale)
 !
+      IF (associated(Iwork)) THEN
+        deallocate (Iwork)
+        nullify (Iwork)
+      END IF
+!
+      IF (associated(Rwork)) THEN
+        deallocate (Rwork)
+        nullify (Rwork)
+      END IF
+!
 !  Write out aggregated observation data.
 !  =====================================
 !
@@ -719,7 +802,6 @@
      &                        Vname(1,idObsT), Iwork,                   &
      &                        (/1/), (/Ndatum(ng)/),                    &
      &                        ncid = DAV(ng)%ncid)
-        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 
         IF (Master) THEN
           Fmin=MINVAL(REAL(Iwork, r8), MASK=Laccept)/86400   ! days
@@ -728,6 +810,11 @@
           WRITE (stdout,10) outer, inner, TRIM(Vname(1,idObsT)),        &
      &                      Fmin, Fmax, Favg
         END IF
+        IF (associated(Iwork)) THEN
+          deallocate (Iwork)
+          nullify (Iwork)
+        END IF
+        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 !
 !  Observation state variable identifier.
 !
@@ -736,7 +823,6 @@
      &                        Vname(1,idOtyp), Iwork,                   &
      &                        (/1/), (/Ndatum(ng)/),                    &
      &                        ncid = DAV(ng)%ncid)
-        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 
         IF (Master) THEN
           Fmin=MINVAL(REAL(Iwork, r8), MASK=Laccept)
@@ -745,6 +831,11 @@
           WRITE (stdout,10) outer, inner, TRIM(Vname(1,idOtyp)),        &
      &                      Fmin, Fmax, Favg
         END IF
+        IF (associated(Iwork)) THEN
+          deallocate (Iwork)
+          nullify (Iwork)
+        END IF
+        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 !
 !  Observation origin identifier.
 !
@@ -753,7 +844,6 @@
      &                        Vname(1,idOpro), Iwork,                   &
      &                        (/1/), (/Ndatum(ng)/),                    &
      &                        ncid = DAV(ng)%ncid)
-        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 
         IF (Master) THEN
           Fmin=MINVAL(REAL(Iwork, r8), MASK=Laccept)
@@ -762,6 +852,11 @@
           WRITE (stdout,10) outer, inner, TRIM(Vname(1,idOpro)),        &
      &                      Fmin, Fmax, Favg
         END IF
+        IF (associated(Iwork)) THEN
+          deallocate (Iwork)
+          nullify (Iwork)
+        END IF
+        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 !
 !  Observation longitude.
 !
@@ -770,8 +865,6 @@
      &                        Vname(1,idOlon), Rwork,                   &
      &                        (/1/), (/Ndatum(ng)/),                    &
      &                        ncid = DAV(ng)%ncid)
-        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
-
         IF (Master) THEN
           Fmin=MINVAL(Rwork, MASK=Laccept)
           Fmax=MAXVAL(Rwork, MASK=Laccept)
@@ -779,6 +872,11 @@
           WRITE (stdout,10) outer, inner, TRIM(Vname(1,idOlon)),        &
      &                      Fmin, Fmax, Favg
         END IF
+        IF (associated(Rwork)) THEN
+          deallocate (Rwork)
+          nullify (Rwork)
+        END IF
+        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 !
 !  Observation latitude.
 !
@@ -787,7 +885,6 @@
      &                        Vname(1,idOlat), Rwork,                   &
      &                        (/1/), (/Ndatum(ng)/),                    &
      &                        ncid = DAV(ng)%ncid)
-        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 
         IF (Master) THEN
           Fmin=MINVAL(Rwork, MASK=Laccept)
@@ -796,6 +893,11 @@
           WRITE (stdout,10) outer, inner, TRIM(Vname(1,idOlat)),        &
      &                      Fmin, Fmax, Favg
         END IF
+        IF (associated(Rwork)) THEN
+          deallocate (Rwork)
+          nullify (Rwork)
+        END IF
+        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 !
 !  Observation depth.
 !
@@ -804,7 +906,6 @@
      &                        Vname(1,idObsD), Rwork,                   &
      &                        (/1/), (/Ndatum(ng)/),                    &
      &                        ncid = DAV(ng)%ncid)
-        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 
         IF (Master) THEN
           Fmin=MINVAL(Rwork, MASK=Laccept)
@@ -813,6 +914,11 @@
           WRITE (stdout,10) outer, inner, TRIM(Vname(1,idObsD)),        &
      &                      Fmin, Fmax, Favg
         END IF
+        IF (associated(Rwork)) THEN
+          deallocate (Rwork)
+          nullify (Rwork)
+        END IF
+        IF (FoundError(exit_flag, NoError, __LINE__, MyFile)) RETURN
 !
 !  Observation value (state units) and error (squared-state units).
 !  They were aggregated in "initialize_fourdvar".
@@ -845,8 +951,6 @@
      &                      Fmin, Fmax, Favg
         END IF
 
-        IF (associated(Iwork)) nullify (Iwork)
-        IF (associated(Rwork)) nullify (Rwork)
       END IF
 !
 !  Write out aggregated H(x) data.
@@ -1398,7 +1502,9 @@
 !
 ! <><><><><><><><><><><><><><><><><><><><><><><> CLASS OBS_FILTER <><><>
 !
-!  It allocates observation filter object.
+!  It allocates observation filter object. Note that the filter arrays
+!  have a GLOBAL scope to facilitate area averaging in parallel domain
+!  decomposition.
 !
       SUBROUTINE obs_filter_create (self, ng, tile, model)
 !
@@ -1424,7 +1530,19 @@
       self%Jmax=Mm(ng)+1
       size2d=REAL((Lm(ng)+2)*(Mm(ng)+2),r8)
 !
-!  Set global area, grid spacing mask required in the spatial averaging
+!  On first pass, initialize pointers so their association status is not
+!  undefined before using ASSOCIATED inquiring function.
+!
+      IF (tile.eq.first_tile(ng)) THEN
+        self%area => NULL()
+        self%dx   => NULL()
+        self%dy   => NULL()
+# ifdef MASKING
+        self%mask => NULL()
+# endif
+      END IF
+!
+!  Set GLOBAL area, grid spacing mask required in the spatial averaging
 !  filter.
 !
 # ifdef DISTRIBUTE
@@ -1478,7 +1596,7 @@
 #  endif
 # endif
 !
-!  Allocate generic global variables.
+!  Allocate generic GLOBAL variables.
 !
       IF (.not.allocated(self%global2d)) THEN
         allocate ( self%global2d(self%Imin:self%Imax,                   &
@@ -1499,14 +1617,37 @@
 !
 !  It nullifies observation filter object arrays.
 !
-      IF (associated(self%area)) nullify (self%area)
-      IF (associated(self%dx))   nullify (self%dx)
-      IF (associated(self%dy))   nullify (self%dy)
+      IF (allocated(geom_hofx)) THEN
+# ifdef DISTRIBUTE
+        IF (associated(self%area)) THEN
+          deallocate (self%area)
+          nullify (self%area)
+        END IF
+        IF (associated(self%dx)) THEN
+          deallocate (self%dx)
+          nullify (self%dx)
+        END IF
+        IF (associated(self%dy)) THEN
+          deallocate (self%dy)
+          nullify (self%dy)
+        END IF
 #  ifdef MASKING
-      IF (associated(self%mask)) nullify (self%mask)
+        IF (associated(self%mask)) THEN
+          deallocate (self%mask)
+          nullify (self%mask)
+        END IF
 #  endif
+# else
+        IF (associated(self%area)) nullify (self%area)
+        IF (associated(self%dx))   nullify (self%dx)
+        IF (associated(self%dy))   nullify (self%dy)
+#  ifdef MASKING
+        IF (associated(self%mask)) nullify (self%mask)
+#  endif
+# endif
 !
-      IF (allocated(self%global2d)) deallocate (self%global2d)
+        IF (allocated(self%global2d)) deallocate (self%global2d)
+      END IF
 !
       RETURN
       END SUBROUTINE obs_filter_destroy
@@ -1600,10 +1741,19 @@
 !
 !  Deallocate H(x) object variables.
 !
-      IF (associated(self%state))      nullify (self%state)
-      IF (associated(self%ObsVetting)) nullify (self%ObsVetting)
+      IF (associated(self%state)) THEN
+        deallocate (self%state)
+        nullify (self%state)
+      END IF
+      IF (associated(self%ObsVetting)) THEN
+        deallocate (self%ObsVetting)
+        nullify (self%ObsVetting)
+      END IF
 !
-!  Nullify pointers.
+      IF (allocated(self%name))    deallocate (self%name)
+      IF (allocated(self%ObsCost)) deallocate (self%ObsCost)
+!
+!  Nullify pointers. They are deallocated
 !
       IF (associated(self%angle)) nullify (self%angle)
       IF (associated(self%mask))  nullify (self%mask)

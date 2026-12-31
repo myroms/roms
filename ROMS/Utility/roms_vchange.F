@@ -57,6 +57,11 @@
 !  treated as a new array expression that destroys the original
 !  parallel decomposition
 !
+        logical :: owns_field2d = .FALSE.
+# ifdef SOLVE3D
+        logical :: owns_field3d = .FALSE.
+# endif
+!
         real (r8), pointer :: field2d(:,:)   => NULL()
 # ifdef SOLVE3D
         real (r8), pointer :: field3d(:,:,:) => NULL()
@@ -65,11 +70,11 @@
 !
 !  Generic A-grid and C-grid vector components.
 !
-        real (r8), pointer :: Ua(:,:,:)      => NULL()
-        real (r8), pointer :: Va(:,:,:)      => NULL()
+        real (r8), pointer :: Ua(:,:,:)
+        real (r8), pointer :: Va(:,:,:)
 !
-        real (r8), pointer :: Uc(:,:,:)      => NULL()
-        real (r8), pointer :: Vc(:,:,:)      => NULL()
+        real (r8), pointer :: Uc(:,:,:)
+        real (r8), pointer :: Vc(:,:,:)
 # endif
 !
         CONTAINS
@@ -129,7 +134,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 !
       PUBLIC :: vchange_initialize
-      PUBLIC :: vchange_finalize
+      PUBLIC :: vchange_deallocate
 !
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 !
@@ -141,43 +146,94 @@
 !
       SUBROUTINE vchange_initialize
 !
+      integer :: ng
+!
 !  Allocate variable changes object.
 !
       IF (.not.allocated(VarCha)) THEN
         allocate ( VarCha(Ngrids) )
+!
+!  Initialize pointers so their association status is not undefined
+!  before using ASSOCIATED inquiring function.
+!
+        DO ng=1,Ngrids
+          VarCha(ng)%mask    => NULL()
+# ifdef SOLVE3D
+          VarCha(ng)%depth   => NULL()
+# endif
+          VarCha(ng)%field2d => NULL()
+# ifdef SOLVE3D
+          VarCha(ng)%field3d => NULL()
+          VarCha(ng)%Ua      => NULL()
+          VarCha(ng)%Va      => NULL()
+          VarCha(ng)%Uc      => NULL()
+          VarCha(ng)%Vc      => NULL()
+# endif
+        END DO
       END IF
 !
       RETURN
       END SUBROUTINE vchange_initialize
 !
 !-----------------------------------------------------------------------
-!  It destoys variable change object.
+!  It deallocates the variable change object.
 !
-      SUBROUTINE vchange_finalize (ng, model)
+      SUBROUTINE vchange_deallocate (ng)
 !
       integer,          intent(in   ) :: ng         ! nested grid
-      integer,          intent(in   ) :: model      ! kernel identifier
 !
 !  Deallocate generic arrays.
 !
-      IF (associated(VarCha(ng)%field2d)) nullify (VarCha(ng)%field2d)
+      IF (allocated(VarCha)) THEN
+        IF (associated(VarCha(ng)%field2d)) THEN
+          IF (VarCha(ng)%owns_field2d) deallocate (VarCha(ng)%field2d)
+          nullify (VarCha(ng)%field2d)
+          VarCha(ng)%owns_field2d=.FALSE.
+        END IF
 # ifdef SOLVE3D
-      IF (associated(VarCha(ng)%field3d)) nullify (VarCha(ng)%field3d)
-      IF (associated(VarCha(ng)%Ua))      nullify (VarCha(ng)%Ua)
-      IF (associated(VarCha(ng)%Va))      nullify (VarCha(ng)%Va)
-      IF (associated(VarCha(ng)%Uc))      nullify (VarCha(ng)%Uc)
-      IF (associated(VarCha(ng)%Vc))      nullify (VarCha(ng)%Vc)
+        IF (associated(VarCha(ng)%field3d)) THEN
+          IF (VarCha(ng)%owns_field3d) deallocate (VarCha(ng)%field3d)
+          nullify (VarCha(ng)%field3d)
+          VarCha(ng)%owns_field3d=.FALSE.
+        END IF
+        IF (associated(VarCha(ng)%Ua)) THEN
+          deallocate (VarCha(ng)%Ua)
+          nullify (VarCha(ng)%Ua)
+        END IF
+        IF (associated(VarCha(ng)%Va)) THEN
+          deallocate (VarCha(ng)%Va)
+          nullify (VarCha(ng)%Va)
+        END IF
+        IF (associated(VarCha(ng)%Uc)) THEN
+          deallocate (VarCha(ng)%Uc)
+          nullify (VarCha(ng)%Uc)
+        END IF
+        IF (associated(VarCha(ng)%Vc)) THEN
+          deallocate (VarCha(ng)%Vc)
+          nullify (VarCha(ng)%Vc)
+        END IF
 # endif
 !
 !  Nullify pointers.
 !
-      IF (associated(VarCha(ng)%mask))   nullify (VarCha(ng)%mask)
+        IF (associated(VarCha(ng)%mask)) THEN
+          nullify (VarCha(ng)%mask)
+        END IF
 # ifdef SOLVE3D
-      IF (associated(VarCha(ng)%depth))  nullify (VarCha(ng)%depth)
+        IF (associated(VarCha(ng)%depth)) THEN
+          nullify (VarCha(ng)%depth)
+        END IF
 # endif
+      END IF
+!
+!  Deallocate structure.
+!
+      IF (ng.eq.Ngrids) THEN
+        deallocate (VarCha)
+      END IF
 !
       RETURN
-      END SUBROUTINE vchange_finalize
+      END SUBROUTINE vchange_deallocate
 !
 ! <><><><><><><><><><><><><><><><><><><><><><><> CLASS OBS_VARCHA <><><>
 !
@@ -213,6 +269,15 @@
       ks=1
       ke=N(ng)
 !
+!  Excellent suggestion from CODEX: Before rebinding a pointer, release
+!  its previous target according to the flag.
+!
+      IF (associated(self%field2d)) THEN
+        IF (self%owns_field2d) deallocate(self%field2d)
+        nullify (self%field2d)
+      END IF
+      self%owns_field2d=.FALSE.
+!
 !  Set generic variable change array, VarCha%field2d, for the 2D state
 !  variable associated with the observations. Then, compute the
 !  appropriate variable change(s), if any. Otherwise, the default is
@@ -222,26 +287,28 @@
 !
         CASE ('adt', 'ssh', 'ADT', 'SSH')
 !
-          self%field2d => NULL()
-!
           IF (hofxID.eq.iNLM) THEN
             self%field2d(is:,js:) => OCEAN(ng)%zeta(is:ie,js:je,        &
      &                                              KOUT)
+            self%owns_field2d=.FALSE.
 # ifdef ADJOINT
           ELSE IF (hofxID.eq.iADM) THEN
             IF (.not.associated(self%field2d)) THEN
               allocate ( self%field2d(is:ie, js:je) )
               self%field2d=0.0_r8
+              self%owns_field2d=.TRUE.
             END IF
 # endif
 # ifdef TLM_OBS
           ELSE IF ((hofxID.eq.iTLM).or.(hofxID.eq.iRPM)) THEN
             self%field2d(is:,js:) => OCEAN(ng)%tl_zeta(is:ie,js:je,     &
      &                                                 KOUT)
+            self%owns_field2d=.FALSE.
 # endif
 # ifndef VERIFICATION
           ELSE IF (hofxID.eq.iSTD) THEN
             self%field2d(is:,js:) => OCEAN(ng)%e_zeta(is:ie,js:je,1)
+            self%owns_field2d=.FALSE.
 # endif
           END IF
 
@@ -249,39 +316,42 @@
 !
         CASE ('sss', 'sst', 'SSS', 'SST')
 !
-          self%field2d => NULL()
-!
           itrc=tracer_index(varname)
           IF (hofxID.eq.iNLM) THEN
             self%field2d(is:,js:) => OCEAN(ng)%t(is:ie,js:je,           &
      &                                           N(ng),NOUT,itrc)
+            self%owns_field2d=.FALSE.
 #  ifdef ADJOINT
           ELSE IF (hofxID.eq.iADM) THEN
             IF (.not.associated(self%field2d)) THEN
               allocate ( self%field2d(is:ie, js:je) )
               self%field2d=0.0_r8
+              self%owns_field2d=.TRUE.
             END IF
 #  endif
 #  ifdef TLM_OBS
           ELSE IF ((hofxID.eq.iTLM).or.(hofxID.eq.iRPM)) THEN
             self%field2d(is:,js:) => OCEAN(ng)%tl_t(is:ie,js:je,        &
      &                                              N(ng),NOUT,itrc)
+            self%owns_field2d=.FALSE.
 #  endif
 #  ifndef VERIFICATION
           ELSE IF (hofxID.eq.iSTD) THEN
             self%field2d(is:,js:) => OCEAN(ng)%e_t(is:ie,js:je,         &
      &                                             N(ng),1,itrc)
+            self%owns_field2d=.FALSE.
 #  endif
           END IF
 !
         CASE ('Ucodar', 'Vcodar')
 !
-          self%field2d => NULL()
-!
           IF (hofxID.ne.iADM) THEN
             CALL self%HF_radar (ng, tile, model, hofxID, varname,       &
      &                          field)
-            self%field2d(is:,js:) => field(is:ie,js:je,1)
+
+            allocate (self%field2d(is:ie, js:je))
+            self%field2d = field(is:ie, js:je, 1)
+            self%owns_field2d=.TRUE.
             deallocate (field)
 
 #  ifdef ADJOINT
@@ -289,6 +359,7 @@
             IF (.not.associated(self%field2d)) THEN
               allocate ( self%field2d(is:ie, js:je) )
               self%field2d=0.0_r8
+              self%owns_field2d=.TRUE.
             END IF
 #  endif
           END IF
@@ -341,6 +412,15 @@
       ks=1
       ke=N(ng)
 !
+!  Excellent suggestion from CODEX: Before rebinding a pointer, release
+!  its previous target according to the flag.
+!
+      IF (associated(self%field3d)) THEN
+        IF (self%owns_field3d) deallocate (self%field3d)
+        nullify (self%field3d)
+      END IF
+      self%owns_field3d=.FALSE.
+!
 !  Set pointer (VarCha%field3d) to state variable associated with the
 !  observations. Compute the appropriate variable change(s), if any.
 !  Otherwise, the default is the identity operator.
@@ -349,18 +429,18 @@
 !
         CASE ('salt', 'temp', 'tracer')
 !
-          self%field3d => NULL()
-!
           itrc=tracer_index(varname)
           IF (hofxID.eq.iNLM) THEN
             self%field3d(is:,js:,ks:) => OCEAN(ng)%t(is:ie,js:je,       &
      &                                               ks:ke,NOUT,        &
      &                                               itrc)
+            self%owns_field3d=.FALSE.
 #  ifdef ADJOINT
           ELSE IF (hofxID.eq.iADM) THEN
             IF (.not.associated(self%field3d)) THEN
               allocate ( self%field3d(is:ie, js:je, ks:ke) )
               self%field3d=0.0_r8
+              self%owns_field3d=.TRUE.
             END IF
 #  endif
 #  ifdef TLM_OBS
@@ -368,11 +448,13 @@
             self%field3d(is:,js:,ks:) => OCEAN(ng)%tl_t(is:ie,js:je,    &
      &                                                  ks:ke,NOUT,     &
      &                                                  itrc)
+            self%owns_field3d=.FALSE.
 #  endif
 #  ifndef VERIFICATION
           ELSE IF (hofxID.eq.iSTD) THEN
             self%field3d(is:,js:,ks:) => OCEAN(ng)%e_t(is:ie,js:je,     &
      &                                                 ks:ke,1,itrc)
+            self%owns_field3d=.FALSE.
 #  endif
           END IF
 !
@@ -574,7 +656,7 @@
                 ad_self%field3d(i,j,k)=0.0_r8
               END DO
             END DO
-          END DO                                
+          END DO
 !
         CASE DEFAULT
 !
@@ -713,28 +795,46 @@
 !
         CALL self%uv_c2a (ng, tile, model, hofxID)
 !
-        IF (associated(self%Uc)) nullify (self%Uc)
-        IF (associated(self%Vc)) nullify (self%Vc)
+!  Free self%Uc and self%Vc target and nullify their pointers.
+!
+        IF (associated(self%Uc)) THEN
+          deallocate (self%Uc)
+          nullify (self%Uc)
+        END IF
+        IF (associated(self%Vc)) THEN
+          deallocate (self%Vc)
+          nullify (self%Vc)
+        END IF
       END IF
 !
 !  Interpolate (self%Ua, self%Va) to depth Zeven = -2 m.
 !
-      SELECT CASE (TRIM(varname))      
+      SELECT CASE (TRIM(varname))
 !
         CASE ('Ucodar')
           CALL self%interp_k2z (ng, tile, model,                        &
      &                          is, ie, js, je,                         &
      &                          varname, Zeven, self%Ua, field)
 !
-          IF (associated(self%Ua)) nullify (self%Ua)
+!  Free self%Ua and then nullify its pointer.
+!
+          IF (associated(self%Ua)) THEN
+            deallocate (self%Ua)
+            nullify (self%Ua)
+          END IF
 !
         CASE ('Vcodar')
-!                                            
+!
           CALL self%interp_k2z (ng, tile, model,                        &
      &                          is, ie, js, je,                         &
      &                          varname, Zeven, self%Va, field)
 !
-          IF (associated(self%Va)) nullify (self%Va)
+!  Free self%Va and then nullify its pointer.
+!
+          IF (associated(self%Va)) THEN
+            deallocate (self%Va)
+            nullify (self%Va)
+          END IF
 !
         CASE DEFAULT
 !
@@ -752,7 +852,7 @@
   10  FORMAT (' VAR_CHANGE::HF_RADAR - Cannot process varname = ',a)
 !
       RETURN
-      END SUBROUTINE var_change_HF_radar 
+      END SUBROUTINE var_change_HF_radar
 
 #  ifdef ADJOINT
 !
@@ -811,7 +911,7 @@
 !
 !  Adjoint of interpolate (self%Ua, self%Va) to depth Zeven = -2 m.
 !
-      SELECT CASE (TRIM(varname))   
+      SELECT CASE (TRIM(varname))
 !
         CASE ('Ucodar')
 !
@@ -880,8 +980,16 @@
 !^
         CALL ad_self%uv_c2a_ad (ng, tile, model, hofxID)
 !
-        IF (associated(ad_self%Ua)) nullify (ad_self%Ua)
-        IF (associated(ad_self%Va)) nullify (ad_self%Va)
+!  Free ad_self%Ua and ad_self%Va target and nullify their pointers.
+!
+        IF (associated(ad_self%Ua)) THEN
+          deallocate (ad_self%Ua)
+          nullify (ad_self%Ua)
+        END IF
+        IF (associated(ad_self%Va)) THEN
+          deallocate (ad_self%Va)
+          nullify (ad_self%Va)
+        END IF
 !
 !  Adjoint of assign kernel state variables to temporary pointers.
 !  Note that the values are assigned to the adjoint forcing arrays
@@ -906,10 +1014,16 @@
           END DO
         END DO
 !
-!  Nullify pointers.
+!  Free ad_self%Uc and ad_self%Vc target and nullify their pointers.
 !
-        IF (associated(ad_self%Uc))    nullify (ad_self%Uc)
-        IF (associated(ad_self%Vc))    nullify (ad_self%Vc)
+        IF (associated(ad_self%Uc)) THEN
+          deallocate (ad_self%Uc)
+          nullify (ad_self%Uc)
+        END IF
+        IF (associated(ad_self%Vc)) THEN
+          deallocate (ad_self%Vc)
+          nullify (ad_self%Vc)
+        END IF
         IF (associated(ad_self%depth)) nullify (ad_self%depth)
         IF (associated(ad_self%mask))  nullify (ad_self%mask)
       END IF

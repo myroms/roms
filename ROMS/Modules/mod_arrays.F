@@ -83,11 +83,11 @@
      &                                initialize_sedflocs
 !    &                                deallocate_sedflocs,              &
 #endif
-#if defined VEGETATION 
+#if defined VEGETATION
       USE mod_vegetation,      ONLY : allocate_vegetation,              &
      &                                deallocate_vegetation,            &
      &                                initialize_vegetation
-#endif 
+#endif
       USE mod_sources,         ONLY : allocate_sources,                 &
      &                                deallocate_sources
 #if defined SSH_TIDES || defined UV_TIDES
@@ -108,8 +108,10 @@
       USE set_pio_mod,         ONLY : set_iodecomp
 #endif
 #if defined OBSERVATIONS && defined IODA_OBS
-      USE roms_hofx_mod,       ONLY : hofx_initialize
-      USE roms_vchange_mod,    ONLY : vchange_initialize
+      USE roms_hofx_mod,       ONLY : hofx_deallocate,                  &
+     &                                hofx_initialize
+      USE roms_vchange_mod,    ONLY : vchange_deallocate,               &
+     &                                vchange_initialize
 #endif
 !
       implicit none
@@ -299,6 +301,18 @@
 !-----------------------------------------------------------------------
 !  Deallocate all structures.
 !-----------------------------------------------------------------------
+
+#if defined FOUR_DVAR || defined VERIFICATION
+!
+!  Deallocate observations arrays and object. It needs to be calles
+!  before 'hofx_deallocate' for safe pointer diassociation in arrays
+!  'BgErr', 'NLmodVal', 'TLmodVal', and 'unvetted'.
+!
+!$OMP MASTER
+      CALL deallocate_fourdvar
+!$OMP END MASTER
+!$OMP BARRIER
+#endif
 !
       DO ng=1,Ngrids
 !$OMP MASTER
@@ -325,7 +339,6 @@
         CALL deallocate_extract (ng)
 #endif
         CALL deallocate_forces (ng)
-        CALL deallocate_grid (ng)
 #ifdef ICE_MODEL
         CALL deallocate_ice (ng)
 #endif
@@ -333,7 +346,6 @@
 #if defined MULTI_SCALE_B && defined FOUR_DVAR
         CALL deallocate_multiscale (ng)
 #endif
-        CALL deallocate_ocean (ng)
 #if defined SEDIMENT || defined BBL_MODEL
         CALL deallocate_sedbed (ng)
 #endif
@@ -349,6 +361,13 @@
         IF (LuvSrc(ng).or.LwSrc(ng).or.ANY(LtracerSrc(:,ng))) THEN
           CALL deallocate_sources (ng)
         END IF
+#if defined OBSERVATIONS && defined IODA_OBS
+!
+!  Deallocate H(x) and variable change object.
+!
+        CALL hofx_deallocate (ng)
+        CALL vchange_deallocate (ng)
+#endif
 !$OMP END MASTER
 !$OMP BARRIER
       END DO
@@ -362,19 +381,26 @@
 !$OMP END MASTER
 !$OMP BARRIER
 #endif
-
-#if defined FOUR_DVAR || defined VERIFICATION
-!
-!  Deallocate observations arrays and object.
-!
-      CALL deallocate_fourdvar
-#endif
 !
 !  Deallocate I/O derived-type structures.
 !
       CALL deallocate_iounits
 !
+!  The GRID and OCEAN objects should be deallocated as the penultimate
+!  step. This sequence is required because other objects may contain
+!  pointers referencing geometry and ocean state arrays.
+!
+      DO ng=1,Ngrids
+!$OMP MASTER
+        CALL deallocate_grid (ng)
+        CALL deallocate_ocean (ng)
+!$OMP END MASTER
+!$OMP BARRIER
+      END DO
+!
 !  Deallocate main configuration dimensions and associated parameters.
+!  It needs to be done last since it controls array size parameters
+!  and domain decomposition.
 !
       CALL deallocate_param
 !
@@ -463,7 +489,7 @@
 #if defined SEDIMENT && defined SED_FLOCS
           CALL initialize_sedflocs (ng, tile, model)
 #endif
-#if defined VEGETATION 
+#if defined VEGETATION
           CALL initialize_vegetation (ng, tile, model)
 #endif
 #if defined SSH_TIDES || defined UV_TIDES
@@ -480,14 +506,14 @@
 !  the call to "allocate_fourdvar" in "read_phypar".
 !
       CALL initialize_fourdvar
+#endif
 
-# ifdef IODA_OBS
+#if defined OBSERVATIONS && defined IODA_OBS
 !
 !  Allocate and initialize H(x) and variable change objects.
 !
       CALL hofx_initialize
       CALL vchange_initialize
-# endif
 #endif
 
 #ifdef PROFILE
