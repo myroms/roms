@@ -465,59 +465,63 @@
       integer,            intent(in   ) :: tile     ! domain partition
       integer,            intent(in   ) :: model    ! kernel identifier
 !
+      integer                           :: ig
+!
 !  Allocate multiscale background-error covariance object.
 !
-      IF (ng.eq.1) THEN
-        IF (.not.allocated(MSB)) allocate ( MSB(Ngrids) )
-      END IF
+      FIRST_PASS : IF (.not.allocated(MSB)) THEN
+        allocate ( MSB(Ngrids) )
 !
 !  Initialize pointers so their association status is not undefined
 !  before using ASSOCIATED inquiring function.
 !
-      MSB(ng)%zeta_eigen     => NULL()
-      MSB(ng)%ubar_eigen     => NULL()
-      MSB(ng)%vbar_eigen     => NULL()
+        DO ig=1,Ngrids 
+          MSB(ig)%zeta_eigen     => NULL()
+          MSB(ig)%ubar_eigen     => NULL()
+          MSB(ig)%vbar_eigen     => NULL()
 # ifdef ADJUST_WSTRESS
-      MSB(ng)%sustr_eigen    => NULL()
-      MSB(ng)%svstr_eigen    => NULL()
+          MSB(ig)%sustr_eigen    => NULL()
+          MSB(ig)%svstr_eigen    => NULL()
 # endif
 # ifdef SOLVE3D
-      MSB(ng)%u_eigen        => NULL()
-      MSB(ng)%v_eigen        => NULL()
-      MSB(ng)%t_eigen        => NULL()
+          MSB(ig)%u_eigen        => NULL()
+          MSB(ig)%v_eigen        => NULL()
+          MSB(ig)%t_eigen        => NULL()
 #  ifdef ADJUST_STFLUX
-      MSB(ng)%stflux_eigen   => NULL()
+          MSB(ig)%stflux_eigen   => NULL()
 #  endif
 # endif
 # ifdef ADJUST_BOUNDARY
 !
-      MSB(ng)%zeta_obc_eigen => NULL()
-      MSB(ng)%ubar_obc_eigen => NULL()
-      MSB(ng)%vbar_obc_eigen => NULL()
+          MSB(ig)%zeta_obc_eigen => NULL()
+          MSB(ig)%ubar_obc_eigen => NULL()
+          MSB(ig)%vbar_obc_eigen => NULL()
 #  ifdef SOLVE3D
-      MSB(ng)%u_obc_eigen    => NULL()
-      MSB(ng)%v_obc_eigen    => NULL()
-      MSB(ng)%t_obc_eigen    => NULL()
+          MSB(ig)%u_obc_eigen    => NULL()
+          MSB(ig)%v_obc_eigen    => NULL()
+          MSB(ig)%t_obc_eigen    => NULL()
 #  endif
 # endif
 # ifdef NONUNIFORM_SCALES
 !
-      MSB(ng)%zeta_Bcorr     => NULL()
-      MSB(ng)%ubar_Bcorr     => NULL()
-      MSB(ng)%vbar_Bcorr     => NULL()
+          MSB(ig)%zeta_Bcorr     => NULL()
+          MSB(ig)%ubar_Bcorr     => NULL()
+          MSB(ig)%vbar_Bcorr     => NULL()
 #  ifdef ADJUST_WSTRESS
-      MSB(ng)%sustr_Bcorr    => NULL()
-      MSB(ng)%svstr_Bcorr    => NULL()
+          MSB(ig)%sustr_Bcorr    => NULL()
+          MSB(ig)%svstr_Bcorr    => NULL()
 #  endif
 #  ifdef SOLVE3D
-      MSB(ng)%u_Bcorr        => NULL()
-      MSB(ng)%v_Bcorr        => NULL()
-      MSB(ng)%t_Bcorr        => NULL()
+          MSB(ig)%u_Bcorr        => NULL()
+          MSB(ig)%v_Bcorr        => NULL()
+          MSB(ig)%t_Bcorr        => NULL()
 #   ifdef ADJUST_STFLUX
-      MSB(ng)%stflux_Bcorr   => NULL()
+          MSB(ig)%stflux_Bcorr   => NULL()
 #   endif
 #  endif
 # endif
+        END DO
+      END IF FIRST_PASS
 !
 !  Create mutiscale background-error convariance object.
 !
@@ -535,298 +539,323 @@
 !
 !  Deallocate parameters.
 !
-      IF (allocated(MSB(ng)%Mlap)) THEN
-        deallocate (MSB(ng)%Mlap)
-      END IF
+      DESTROY : IF (allocated(MSB)) THEN
+        IF (allocated(MSB(ng)%Mlap)) THEN
+          deallocate (MSB(ng)%Mlap)
+        END IF
 
-      IF (allocated(MSB(ng)%NiterCG)) THEN
-        deallocate (MSB(ng)%NiterCG)
-      END IF
+        IF (allocated(MSB(ng)%NiterCG)) THEN
+          deallocate (MSB(ng)%NiterCG)
+        END IF
 
-      IF (allocated(MSB(ng)%NiterCI)) THEN
-        deallocate (MSB(ng)%NiterCI)
-      END IF
+        IF (allocated(MSB(ng)%NiterCI)) THEN
+          deallocate (MSB(ng)%NiterCI)
+        END IF
 
-      IF (allocated(MSB(ng)%Bwgt)) THEN
-        deallocate (MSB(ng)%Bwgt)
-      END IF
+        IF (allocated(MSB(ng)%Bwgt)) THEN
+          deallocate (MSB(ng)%Bwgt)
+        END IF
 !
 !  Deallocate the maximum and minimum eigenvalues of the K-Laplacian.
 !
-      IF (associated(MSB(ng)%zeta_eigen)) THEN
-        deallocate (MSB(ng)%zeta_eigen)
-      END IF
+        IF (associated(MSB(ng)%zeta_eigen)) THEN
+          deallocate (MSB(ng)%zeta_eigen)
+          nullify (MSB(ng)%zeta_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%ubar_eigen)) THEN
-        deallocate (MSB(ng)%ubar_eigen)
-      END IF
+        IF (associated(MSB(ng)%ubar_eigen)) THEN
+          deallocate (MSB(ng)%ubar_eigen)
+          nullify (MSB(ng)%ubar_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%vbar_eigen)) THEN
-        deallocate (MSB(ng)%vbar_eigen)
-      END IF
+        IF (associated(MSB(ng)%vbar_eigen)) THEN
+          deallocate (MSB(ng)%vbar_eigen)
+          nullify (MSB(ng)%vbar_eigen)
+        END IF
 
 # ifdef ADJUST_WSTRESS
 !
-      IF (associated(MSB(ng)%sustr_eigen)) THEN
-        deallocate (MSB(ng)%sustr_eigen)
-      END IF
+        IF (associated(MSB(ng)%sustr_eigen)) THEN
+          deallocate (MSB(ng)%sustr_eigen)
+          nullify (MSB(ng)%sustr_eigen)
+        END IF
 !
-      IF (associated(MSB(ng)%svstr_eigen)) THEN
-        deallocate (MSB(ng)%svstr_eigen)
-      END IF
+        IF (associated(MSB(ng)%svstr_eigen)) THEN
+          deallocate (MSB(ng)%svstr_eigen)
+          nullify (MSB(ng)%svstr_eigen)
+        END IF
 # endif
 
 # ifdef SOLVE3D
 !
-      IF (associated(MSB(ng)%u_eigen)) THEN
-        deallocate (MSB(ng)%u_eigen)
-      END IF
+        IF (associated(MSB(ng)%u_eigen)) THEN
+          deallocate (MSB(ng)%u_eigen)
+          nullify (MSB(ng)%u_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%v_eigen)) THEN
-        deallocate (MSB(ng)%v_eigen)
-      END IF
+        IF (associated(MSB(ng)%v_eigen)) THEN
+          deallocate (MSB(ng)%v_eigen)
+          nullify (MSB(ng)%v_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%t_eigen)) THEN
-        deallocate (MSB(ng)%t_eigen)
-      END IF
+        IF (associated(MSB(ng)%t_eigen)) THEN
+          deallocate (MSB(ng)%t_eigen)
+          nullify (MSB(ng)%t_eigen)
+        END IF
 
 #  ifdef ADJUST_STFLUX
 !
-      IF (associated(MSB(ng)%stflux_eigen)) THEN
-        deallocate (MSB(ng)%stflux_eigen)
-      END IF
+        IF (associated(MSB(ng)%stflux_eigen)) THEN
+          deallocate (MSB(ng)%stflux_eigen)
+          nullify (MSB(ng)%stflux_eigen)
+        END IF
 #  endif
 # endif
 
 # ifdef ADJUST_BOUNDARY
 !
-      IF (associated(MSB(ng)%zeta_obc_eigen)) THEN
-        deallocate (MSB(ng)%zeta_obc_eigen)
-      END IF
+        IF (associated(MSB(ng)%zeta_obc_eigen)) THEN
+          deallocate (MSB(ng)%zeta_obc_eigen)
+          nullify (MSB(ng)%zeta_obc_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%ubar_obc_eigen)) THEN
-        deallocate (MSB(ng)%ubar_obc_eigen)
-      END IF
+        IF (associated(MSB(ng)%ubar_obc_eigen)) THEN
+          deallocate (MSB(ng)%ubar_obc_eigen)
+          nullify (MSB(ng)%ubar_obc_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%vbar_obc_eigen)) THEN
-        deallocate (MSB(ng)%vbar_obc_eigen)
-      END IF
+        IF (associated(MSB(ng)%vbar_obc_eigen)) THEN
+          deallocate (MSB(ng)%vbar_obc_eigen)
+          nullify (MSB(ng)%vbar_obc_eigen)
+        END IF
 
 #  ifdef SOLVE3D
 !
-      IF (associated(MSB(ng)%u_obc_eigen)) THEN
-        deallocate (MSB(ng)%u_obc_eigen)
-      END IF
+        IF (associated(MSB(ng)%u_obc_eigen)) THEN
+          deallocate (MSB(ng)%u_obc_eigen)
+          nullify (MSB(ng)%u_obc_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%v_obc_eigen)) THEN
-        deallocate (MSB(ng)%v_obc_eigen)
-      END IF
+        IF (associated(MSB(ng)%v_obc_eigen)) THEN
+          deallocate (MSB(ng)%v_obc_eigen)
+          nullify (MSB(ng)%v_obc_eigen)
+        END IF
 
-      IF (associated(MSB(ng)%t_obc_eigen)) THEN
-        deallocate (MSB(ng)%t_obc_eigen)
-      END IF
+        IF (associated(MSB(ng)%t_obc_eigen)) THEN
+          deallocate (MSB(ng)%t_obc_eigen)
+          nullify (MSB(ng)%t_obc_eigen)
+        END IF
 #  endif
 # endif
 !
 !  Deallocate K-Laplacian Conjugate Gradient (CG) solver horizontal
 !  arrays.
 !
-      IF (allocated(MSB(ng)%cg2d_p)) THEN
-        deallocate (MSB(ng)%cg2d_p)
-      END IF
+        IF (allocated(MSB(ng)%cg2d_p)) THEN
+          deallocate (MSB(ng)%cg2d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%cg2d_q)) THEN
-        deallocate (MSB(ng)%cg2d_q)
-      END IF
+        IF (allocated(MSB(ng)%cg2d_q)) THEN
+          deallocate (MSB(ng)%cg2d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%cg2d_r)) THEN
-        deallocate (MSB(ng)%cg2d_r)
-      END IF
+        IF (allocated(MSB(ng)%cg2d_r)) THEN
+          deallocate (MSB(ng)%cg2d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%cg2d_x)) THEN
-        deallocate (MSB(ng)%cg2d_x)
-      END IF
+        IF (allocated(MSB(ng)%cg2d_x)) THEN
+          deallocate (MSB(ng)%cg2d_x)
+        END IF
 
 # ifdef ADJUST_BOUNDARY
 !
-      IF (allocated(MSB(ng)%cgB1d_p)) THEN
-        deallocate (MSB(ng)%cgB1d_p)
-      END IF
+        IF (allocated(MSB(ng)%cgB1d_p)) THEN
+          deallocate (MSB(ng)%cgB1d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%cgB1d_q)) THEN
-        deallocate (MSB(ng)%cgB1d_q)
-      END IF
+        IF (allocated(MSB(ng)%cgB1d_q)) THEN
+          deallocate (MSB(ng)%cgB1d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%cgB1d_r)) THEN
-        deallocate (MSB(ng)%cgB1d_r)
-      END IF
+        IF (allocated(MSB(ng)%cgB1d_r)) THEN
+          deallocate (MSB(ng)%cgB1d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%cgB1d_x)) THEN
-        deallocate (MSB(ng)%cgB1d_x)
-      END IF
+        IF (allocated(MSB(ng)%cgB1d_x)) THEN
+          deallocate (MSB(ng)%cgB1d_x)
+        END IF
 
 #  ifdef SOLVE3D
 !
-      IF (allocated(MSB(ng)%cgB2d_p)) THEN
-        deallocate (MSB(ng)%cgB2d_p)
-      END IF
+        IF (allocated(MSB(ng)%cgB2d_p)) THEN
+          deallocate (MSB(ng)%cgB2d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%cgB2d_q)) THEN
-        deallocate (MSB(ng)%cgB2d_q)
-      END IF
+        IF (allocated(MSB(ng)%cgB2d_q)) THEN
+          deallocate (MSB(ng)%cgB2d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%cgB2d_r)) THEN
-        deallocate (MSB(ng)%cgB2d_r)
-      END IF
+        IF (allocated(MSB(ng)%cgB2d_r)) THEN
+          deallocate (MSB(ng)%cgB2d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%cgB2d_x)) THEN
-        deallocate (MSB(ng)%cgB2d_x)
-      END IF
+        IF (allocated(MSB(ng)%cgB2d_x)) THEN
+          deallocate (MSB(ng)%cgB2d_x)
+        END IF
 #  endif
 # endif
 
 # ifdef SOLVE3D
 !
-      IF (allocated(MSB(ng)%cg3d_p)) THEN
-        deallocate (MSB(ng)%cg3d_p)
-      END IF
+        IF (allocated(MSB(ng)%cg3d_p)) THEN
+          deallocate (MSB(ng)%cg3d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%cg3d_q)) THEN
-        deallocate (MSB(ng)%cg3d_q)
-      END IF
+        IF (allocated(MSB(ng)%cg3d_q)) THEN
+          deallocate (MSB(ng)%cg3d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%cg3d_r)) THEN
-        deallocate (MSB(ng)%cg3d_r)
-      END IF
+        IF (allocated(MSB(ng)%cg3d_r)) THEN
+          deallocate (MSB(ng)%cg3d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%cg3d_x)) THEN
-        deallocate (MSB(ng)%cg3d_x)
-      END IF
+        IF (allocated(MSB(ng)%cg3d_x)) THEN
+          deallocate (MSB(ng)%cg3d_x)
+        END IF
 # endif
 !
 !  Deallocate Chebyshev iterations (CI) solver horizontal arrays.
 !
-      IF (allocated(MSB(ng)%ci2d_p)) THEN
-        deallocate (MSB(ng)%ci2d_p)
-      END IF
+        IF (allocated(MSB(ng)%ci2d_p)) THEN
+          deallocate (MSB(ng)%ci2d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%ci2d_q)) THEN
-        deallocate (MSB(ng)%ci2d_q)
-      END IF
+        IF (allocated(MSB(ng)%ci2d_q)) THEN
+          deallocate (MSB(ng)%ci2d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%ci2d_r)) THEN
-        deallocate (MSB(ng)%ci2d_r)
-      END IF
+        IF (allocated(MSB(ng)%ci2d_r)) THEN
+          deallocate (MSB(ng)%ci2d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%ci2d_x)) THEN
-        deallocate (MSB(ng)%ci2d_x)
-      END IF
+        IF (allocated(MSB(ng)%ci2d_x)) THEN
+          deallocate (MSB(ng)%ci2d_x)
+        END IF
 
 # ifdef ADJUST_BOUNDARY
 !
-      IF (allocated(MSB(ng)%ciB1d_p)) THEN
-        deallocate (MSB(ng)%ciB1d_p)
-      END IF
+        IF (allocated(MSB(ng)%ciB1d_p)) THEN
+          deallocate (MSB(ng)%ciB1d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%ciB1d_q)) THEN
-        deallocate (MSB(ng)%ciB1d_q)
-      END IF
+        IF (allocated(MSB(ng)%ciB1d_q)) THEN
+          deallocate (MSB(ng)%ciB1d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%ciB1d_r)) THEN
-        deallocate (MSB(ng)%ciB1d_r)
-      END IF
+        IF (allocated(MSB(ng)%ciB1d_r)) THEN
+          deallocate (MSB(ng)%ciB1d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%ciB1d_x)) THEN
-        deallocate (MSB(ng)%ciB1d_x)
-      END IF
+        IF (allocated(MSB(ng)%ciB1d_x)) THEN
+          deallocate (MSB(ng)%ciB1d_x)
+        END IF
 
 #  ifdef SOLVE3D
 !
-      IF (allocated(MSB(ng)%ciB2d_p)) THEN
-        deallocate (MSB(ng)%ciB2d_p)
-      END IF
+        IF (allocated(MSB(ng)%ciB2d_p)) THEN
+          deallocate (MSB(ng)%ciB2d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%ciB2d_q)) THEN
-        deallocate (MSB(ng)%ciB2d_q)
-      END IF
+        IF (allocated(MSB(ng)%ciB2d_q)) THEN
+          deallocate (MSB(ng)%ciB2d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%ciB2d_r)) THEN
-        deallocate (MSB(ng)%ciB2d_r)
-      END IF
+        IF (allocated(MSB(ng)%ciB2d_r)) THEN
+          deallocate (MSB(ng)%ciB2d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%ciB2d_x)) THEN
-        deallocate (MSB(ng)%ciB2d_x)
-      END IF
+        IF (allocated(MSB(ng)%ciB2d_x)) THEN
+          deallocate (MSB(ng)%ciB2d_x)
+        END IF
 #  endif
 # endif
 
 # ifdef SOLVE3D
 !
-      IF (allocated(MSB(ng)%ci3d_p)) THEN
-        deallocate (MSB(ng)%ci3d_p)
-      END IF
+        IF (allocated(MSB(ng)%ci3d_p)) THEN
+          deallocate (MSB(ng)%ci3d_p)
+        END IF
 
-      IF (allocated(MSB(ng)%ci3d_q)) THEN
-        deallocate (MSB(ng)%ci3d_q)
-      END IF
+        IF (allocated(MSB(ng)%ci3d_q)) THEN
+          deallocate (MSB(ng)%ci3d_q)
+        END IF
 
-      IF (allocated(MSB(ng)%ci3d_r)) THEN
-        deallocate (MSB(ng)%ci3d_r)
-      END IF
+        IF (allocated(MSB(ng)%ci3d_r)) THEN
+          deallocate (MSB(ng)%ci3d_r)
+        END IF
 
-      IF (allocated(MSB(ng)%ci3d_x)) THEN
-        deallocate (MSB(ng)%ci3d_x)
-      END IF
+        IF (allocated(MSB(ng)%ci3d_x)) THEN
+          deallocate (MSB(ng)%ci3d_x)
+        END IF
 # endif
 
 # ifdef NONUNIFORM_SCALES
 !
 !  Deallocale spatially varying horizontal scales.
 !
-      IF (associated(MSB(ng)%zeta_Bcorr)) THEN
-        deallocate (MSB(ng)%zeta_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%zeta_Bcorr)) THEN
+          deallocate (MSB(ng)%zeta_Bcorr)
+          nullify (MSB(ng)%zeta_Bcorr)
+        END IF
 
-      IF (associated(MSB(ng)%ubar_Bcorr)) THEN
-        deallocate (MSB(ng)%ubar_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%ubar_Bcorr)) THEN
+          deallocate (MSB(ng)%ubar_Bcorr)
+          nullify (MSB(ng)%ubar_Bcorr)
+        END IF
 
-      IF (associated(MSB(ng)%vbar_Bcorr)) THEN
-        deallocate (MSB(ng)%vbar_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%vbar_Bcorr)) THEN
+          deallocate (MSB(ng)%vbar_Bcorr)
+          nullify (MSB(ng)%vbar_Bcorr)
+        END IF
 
 #  ifdef ADJUST_WSTRESS
 !
-      IF (associated(MSB(ng)%sustr_Bcorr)) THEN
-        deallocate (MSB(ng)%sustr_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%sustr_Bcorr)) THEN
+          deallocate (MSB(ng)%sustr_Bcorr)
+          nullify (MSB(ng)%sustr_Bcorr)
+        END IF
 
-      IF (associated(MSB(ng)%svstr_Bcorr)) THEN
-        deallocate (MSB(ng)%svstr_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%svstr_Bcorr)) THEN
+          deallocate (MSB(ng)%svstr_Bcorr)
+          nullify (MSB(ng)%svstr_Bcorr)
+        END IF
 #  endif
 
 #  ifdef SOLVE3D
 !
-      IF (associated(MSB(ng)%u_Bcorr)) THEN
-        deallocate (MSB(ng)%u_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%u_Bcorr)) THEN
+          deallocate (MSB(ng)%u_Bcorr)
+          nullify (MSB(ng)%u_Bcorr)
+        END IF
 
-      IF (associated(MSB(ng)%v_Bcorr)) THEN
-        deallocate (MSB(ng)%v_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%v_Bcorr)) THEN
+          deallocate (MSB(ng)%v_Bcorr)
+          nullify (MSB(ng)%v_Bcorr)
+        END IF
 
-      IF (associated(MSB(ng)%t_Bcorr)) THEN
-        deallocate (MSB(ng)%t_Bcorr)
-      END IF
+        IF (associated(MSB(ng)%t_Bcorr)) THEN
+          deallocate (MSB(ng)%t_Bcorr)
+          nullify (MSB(ng)%t_Bcorr)
+        END IF
 #  endif
 # endif
 !
 !  Deallocate derived-type structure array.
 !
-      IF (ng.eq.Ngrids) THEN
-        IF (allocated(MSB)) deallocate (MSB)
-      END IF
+        IF (ng.eq.Ngrids) THEN
+          deallocate (MSB)
+        END IF
+      END IF DESTROY
 !
       RETURN
       END SUBROUTINE deallocate_multiscale

@@ -89,11 +89,13 @@
 #ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 #else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 #endif
@@ -145,11 +147,13 @@
 #ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 #else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 #endif
@@ -201,11 +205,13 @@
 #ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 #else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 #endif
@@ -257,11 +263,13 @@
 #ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 #else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 #endif
@@ -313,11 +321,13 @@
 #ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 #else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 #endif
@@ -369,11 +379,13 @@
 #ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 #else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 #endif
@@ -425,11 +437,13 @@
 #ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 #else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 #endif
@@ -483,11 +497,13 @@
 # ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 # else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 # endif
@@ -539,11 +555,13 @@
 # ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 # else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 # endif
@@ -595,11 +613,13 @@
 # ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 # else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 # endif
@@ -651,11 +671,13 @@
 # ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 # else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 # endif
@@ -707,11 +729,13 @@
 # ifdef DISTRIBUTE
       IF (associated(Varray)) THEN
         deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+        IF (Derror.eq.0) nullify (Varray)
       END IF
 # else
       IF (Master) THEN
         IF (associated(Varray)) THEN
           deallocate ( Varray, ERRMSG = Dmsg, STAT = Derror )
+          IF (Derror.eq.0) nullify (Varray)
         END IF
       END IF
 # endif

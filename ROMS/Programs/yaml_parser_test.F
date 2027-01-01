@@ -147,7 +147,7 @@
 !
 !  YAML file collection pairs, [1:Npairs].
 !
-        TYPE (yaml_pair), pointer :: list(:)
+        TYPE (yaml_pair), pointer :: list(:) => NULL()
 !
         CONTAINS                       ! CLASS objects
 !
@@ -217,7 +217,7 @@
 !
       TYPE, PUBLIC :: yaml_Svec                      ! string structure
         character (len=:), allocatable :: value      ! scalar value
-        TYPE (yaml_Svec),  pointer :: vector(:)      ! recursive vector
+        TYPE (yaml_Svec),  allocatable :: vector(:)  ! recursive vector
       END TYPE yaml_Svec                             ! values
 !
 !  Derived-type structure, extended/inherited from parent "yaml_Svec",
@@ -633,6 +633,7 @@
       IF (ASSOCIATED(self%list)) THEN
         self%IsCreated=.FALSE.
         DEALLOCATE (self%list)
+        NULLIFY (self%list)        
       END IF
 !
       RETURN
