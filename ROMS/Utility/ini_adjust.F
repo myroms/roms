@@ -98,6 +98,8 @@
 !
 !  Local variable declarations.
 !
+      TYPE (state_clone) :: WORK
+!
       character (len=*), parameter :: MyFile =                          &
      &  __FILE__
 !
@@ -109,7 +111,7 @@
 !
 !  Associate temporarily work state variables, my_var.
 !
-      CALL state_assign (ng, tile, Istate, Linp)
+      CALL state_assign (ng, tile, Istate, Linp, WORK)
 !
 !  Compute new nonlinear model initial conditions.
 !
@@ -123,13 +125,13 @@
      &                      GRID(ng) % vmask,                           &
 #   endif
 #   ifdef SOLVE3D
-     &                      my_t,                                       &
-     &                      my_u,                                       &
-     &                      my_v,                                       &
+     &                      WORK % t,                                   &
+     &                      WORK % u,                                   &
+     &                      WORK % v,                                   &
 #   endif
-     &                      my_ubar,                                    &
-     &                      my_vbar,                                    &
-     &                      my_zeta,                                    &
+     &                      WORK % ubar,                                &
+     &                      WORK % vbar,                                &
+     &                      WORK % zeta,                                &
 #   ifdef SOLVE3D
      &                      OCEAN(ng) % t,                              &
      &                      OCEAN(ng) % u,                              &
@@ -141,7 +143,7 @@
 !
 !  Diassociate temporary work state variables, my_var.
 !
-      CALL state_unassign
+      CALL state_unassign (WORK)
 #   ifdef PROFILE
       CALL wclock_off (ng, iNLM, 7, __LINE__, MyFile)
 #   endif

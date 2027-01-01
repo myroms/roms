@@ -48,40 +48,48 @@
 !
       implicit none
 !
+!-----------------------------------------------------------------------
+!  State clone object.
+!-----------------------------------------------------------------------
+!
+      TYPE, PUBLIC :: state_clone
+        real(r8), pointer :: zeta(:,:) => NULL()
+        real(r8), pointer :: ubar(:,:) => NULL()
+        real(r8), pointer :: vbar(:,:) => NULL()
+#ifdef SOLVE3D
+        real(r8), pointer :: t(:,:,:,:) => NULL()
+        real(r8), pointer :: u(:,:,:)   => NULL()
+        real(r8), pointer :: v(:,:,:)   => NULL()
+#endif
+      END TYPE state_clone
+!
+!:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+!
       PUBLIC :: state_assign
       PUBLIC :: state_unassign
 !
-!  Declare pointers for temporary work state variables.
-!
-      real (r8), pointer :: my_zeta(:,:)       ! free surface
-      real (r8), pointer :: my_ubar(:,:)       ! 2D U-momentum
-      real (r8), pointer :: my_vbar(:,:)       ! 2D V-momentum
-#ifdef SOLVE3D
-      real (r8), pointer :: my_t(:,:,:,:)      ! tracers
-      real (r8), pointer :: my_u(:,:,:)        ! 3D U-momentum
-      real (r8), pointer :: my_v(:,:,:)        ! 3D V-momentum
-#endif 
-!
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+!
       CONTAINS
-!:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-!     
-!***********************************************************************
-      SUBROUTINE state_assign (ng, tile, Istate, TimeIndex)
-!***********************************************************************
 !
-!  Imported variable declarations.
+! <><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><>
 !
-      integer, intent(in) :: ng, tile, Istate, TimeIndex
+!  The requested state vector, identified by Istate, is associated with
+!  the temporary derived-type structure S of TYPE(state_clone) to enable
+!  efficient computer memory management. Certain applications require
+!  multiple copies of the ROMS state vector (zeta, ubar, vbar, u, v, and
+!  tracers).
 !
-!  Local variable declarations.
+      SUBROUTINE state_assign (ng, tile, Istate, TimeIndex, S)
 !
-      integer :: is, ie, js, je, ks, ke, ls, le
+      integer,            intent(in   ) :: ng        ! nested grid
+      integer,            intent(in   ) :: tile      ! domain partition
+      integer,            intent(in   ) :: Istate    ! state ID
+      integer,            intent(in   ) :: TimeIndex ! time level index
+      TYPE (state_clone), intent(inout) :: S         ! cloned state
 !
-!-----------------------------------------------------------------------
-!  Assign temporarily work state variables to requested ROMS state
-!  vector.
-!-----------------------------------------------------------------------
+      integer                           :: is, ie, js, je, ks, ke
+      integer                           :: ls, le
 !
 !  Initialize.
 !
@@ -94,33 +102,30 @@
       ls=1
       le=NT(ng)
 !
-      my_zeta => NULL()
-      my_ubar => NULL()
-      my_vbar => NULL()
+      nullify (S%zeta, S%ubar, S%vbar)
 #ifdef SOLVE3D
-      my_t    => NULL()
-      my_u    => NULL()
-      my_v    => NULL()
-#endif 
+      nullify (S%t, S%u, S%v)
+#endif
 !
-!  Associate to required state vector variables.
+!  Assign temporarily work state, S, variables to requested ROMS state
+!  vector.
 !
       SELECT CASE (Istate)
         CASE (iNLM)
           IF (associated(OCEAN(ng)%zeta)) THEN
-            my_zeta(is:,js:)  => OCEAN(ng)%zeta(is:ie,js:je,            &
-     &                                          TimeIndex)
-            my_ubar(is:,js:)  => OCEAN(ng)%ubar(is:ie,js:je,            &
-     &                                          TimeIndex)
-            my_vbar(is:,js:)  => OCEAN(ng)%vbar(is:ie,js:je,            &
-     &                                          TimeIndex)
+            S%zeta(is:,js:) => OCEAN(ng)%zeta(is:ie,js:je,              &
+     &                                        TimeIndex)
+            S%ubar(is:,js:) => OCEAN(ng)%ubar(is:ie,js:je,              &
+     &                                        TimeIndex)
+            S%vbar(is:,js:) => OCEAN(ng)%vbar(is:ie,js:je,              &
+     &                                        TimeIndex)
 #ifdef SOLVE3D
-            my_t(is:,js:,ks:,ls:) => OCEAN(ng)%t(is:ie,js:je,ks:ke,     &
-     &                                           TimeIndex,ls:le)
-            my_u(is:,js:,ks:)     => OCEAN(ng)%u(is:ie,js:je,ks:ke,     &
-     &                                           TimeIndex)
-            my_v(is:,js:,ks:)     => OCEAN(ng)%v(is:ie,js:je,ks:ke,     &
-     &                                           TimeIndex)
+            S%t(is:,js:,ks:,ls:) => OCEAN(ng)%t(is:ie,js:je,ks:ke,      &
+     &                                          TimeIndex,ls:le)
+            S%u(is:,js:,ks:)     => OCEAN(ng)%u(is:ie,js:je,ks:ke,      &
+     &                                          TimeIndex)
+            S%v(is:,js:,ks:)     => OCEAN(ng)%v(is:ie,js:je,ks:ke,      &
+     &                                          TimeIndex)
 #endif
             IF (Master) WRITE (stdout,10) 'Nonlinear', TimeIndex
           ELSE
@@ -130,19 +135,19 @@
 #if defined TANGENT || defined TL_IOMS
         CASE (iTLM, iRPM)
           IF (associated(OCEAN(ng)%tl_zeta)) THEN
-            my_zeta(is:,js:)  => OCEAN(ng)%tl_zeta(is:ie,js:je,         &
-     &                                             TimeIndex)
-            my_ubar(is:,js:)  => OCEAN(ng)%tl_ubar(is:ie,js:je,         &
-     &                                             TimeIndex)
-            my_vbar(is:,js:)  => OCEAN(ng)%tl_vbar(is:ie,js:je,         &
-     &                                             TimeIndex)
+            S%zeta(is:,js:) => OCEAN(ng)%tl_zeta(is:ie,js:je,           &
+     &                                           TimeIndex)
+            S%ubar(is:,js:) => OCEAN(ng)%tl_ubar(is:ie,js:je,           &
+     &                                           TimeIndex)
+            S%vbar(is:,js:) => OCEAN(ng)%tl_vbar(is:ie,js:je,           &
+     &                                           TimeIndex)
 # ifdef SOLVE3D
-            my_t(is:,js:,ks:,ls:) => OCEAN(ng)%tl_t(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex,ls:le)
-            my_u(is:,js:,ks:)     => OCEAN(ng)%tl_u(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex)
-            my_v(is:,js:,ks:)     => OCEAN(ng)%tl_v(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex)
+            S%t(is:,js:,ks:,ls:) => OCEAN(ng)%tl_t(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex,ls:le)
+            S%u(is:,js:,ks:)     => OCEAN(ng)%tl_u(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex)
+            S%v(is:,js:,ks:)     => OCEAN(ng)%tl_v(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex)
 # endif
             IF (Master) WRITE (stdout,10) 'Tangent Linear', TimeIndex
           ELSE
@@ -153,19 +158,19 @@
 #if defined ADJOINT
         CASE (iADM)
           IF (associated(OCEAN(ng)%ad_zeta)) THEN
-            my_zeta(is:,js:)  => OCEAN(ng)%ad_zeta(is:ie,js:je,         &
-     &                                             TimeIndex)
-            my_ubar(is:,js:)  => OCEAN(ng)%ad_ubar(is:ie,js:je,         &
-     &                                             TimeIndex)
-            my_vbar(is:,js:)  => OCEAN(ng)%ad_vbar(is:ie,js:je,         &
-     &                                             TimeIndex)
+            S%zeta(is:,js:) => OCEAN(ng)%ad_zeta(is:ie,js:je,           &
+     &                                           TimeIndex)
+            S%ubar(is:,js:) => OCEAN(ng)%ad_ubar(is:ie,js:je,           &
+     &                                           TimeIndex)
+            S%vbar(is:,js:) => OCEAN(ng)%ad_vbar(is:ie,js:je,           &
+     &                                           TimeIndex)
 # ifdef SOLVE3D
-            my_t(is:,js:,ks:,ls:) => OCEAN(ng)%ad_t(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex,ls:le)
-            my_u(is:,js:,ks:)     => OCEAN(ng)%ad_u(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex)
-            my_v(is:,js:,ks:)     => OCEAN(ng)%ad_v(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex)
+            S%t(is:,js:,ks:,ls:) => OCEAN(ng)%ad_t(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex,ls:le)
+            S%u(is:,js:,ks:)     => OCEAN(ng)%ad_u(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex)
+            S%v(is:,js:,ks:)     => OCEAN(ng)%ad_v(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex)
 # endif
             IF (Master) WRITE (stdout,10) 'Adjoint', TimeIndex
           ELSE
@@ -177,19 +182,19 @@
    (defined HESSIAN_SV && defined BNORM)
         CASE (14, 15)
           IF (associated(OCEAN(ng)%b_zeta)) THEN
-            my_zeta(is:,js:)  => OCEAN(ng)%b_zeta(is:ie,js:je,        &
-     &                                            TimeIndex)
-            my_ubar(is:,js:)  => OCEAN(ng)%b_ubar(is:ie,js:je,        &
-     &                                            TimeIndex)
-            my_vbar(is:,js:)  => OCEAN(ng)%b_vbar(is:ie,js:je,        &
-     &                                            TimeIndex)
+            S%zeta(is:,js:) => OCEAN(ng)%b_zeta(is:ie,js:je,            &
+     &                                          TimeIndex)
+            S%ubar(is:,js:) => OCEAN(ng)%b_ubar(is:ie,js:je,            &
+     &                                          TimeIndex)
+            S%vbar(is:,js:) => OCEAN(ng)%b_vbar(is:ie,js:je,            &
+     &                                           TimeIndex)
 # ifdef SOLVE3D
-            my_t(is:,js:,ks:,ls:) => OCEAN(ng)%b_t(is:ie,js:je,ks:ke, &
-     &                                             TimeIndex,ls:le)
-            my_u(is:,js:,ks:)     => OCEAN(ng)%b_u(is:ie,js:je,ks:ke, &
-     &                                             TimeIndex)
-            my_v(is:,js:,ks:)     => OCEAN(ng)%b_v(is:ie,js:je,ks:ke, &
-     &                                             TimeIndex)
+            S%t(is:,js:,ks:,ls:) => OCEAN(ng)%b_t(is:ie,js:je,ks:ke,    &
+     &                                            TimeIndex,ls:le)
+            S%u(is:,js:,ks:)     => OCEAN(ng)%b_u(is:ie,js:je,ks:ke,    &
+     &                                            TimeIndex)
+            S%v(is:,js:,ks:)     => OCEAN(ng)%b_v(is:ie,js:je,ks:ke,    &
+     &                                            TimeIndex)
 # endif
             IF (Master) WRITE (stdout,10) 'b_state', TimeIndex
           ELSE
@@ -201,13 +206,13 @@
    (defined HESSIAN_SV && defined BNORM)
         CASE (18)
           IF (associated(OCEAN(ng)%d_zeta)) THEN
-            my_zeta => OCEAN(ng) % d_zeta
-            my_ubar => OCEAN(ng) % d_ubar
-            my_vbar => OCEAN(ng) % d_vbar
+            S%zeta => OCEAN(ng)%d_zeta
+            S%ubar => OCEAN(ng)%d_ubar
+            S%vbar => OCEAN(ng)%d_vbar
 # ifdef SOLVE3D
-            my_t    => OCEAN(ng) % d_t
-            my_u    => OCEAN(ng) % d_u
-            my_v    => OCEAN(ng) % d_v
+            S%t    => OCEAN(ng)%d_t
+            S%u    => OCEAN(ng)%d_u
+            S%v    => OCEAN(ng)%d_v
 # endif
             IF (Master) WRITE (stdout,20) 'd_state'
           ELSE
@@ -219,19 +224,19 @@
    (defined HESSIAN_SV && defined BNORM)
         CASE (10, 11)
           IF (associated(OCEAN(ng)%e_zeta)) THEN
-            my_zeta(is:,js:)  => OCEAN(ng) % e_zeta(is:ie,js:je,        &
-     &                                              TimeIndex)
-            my_ubar(is:,js:)  => OCEAN(ng) % e_ubar(is:ie,js:je,        &
-     &                                              TimeIndex)
-            my_vbar(is:,js:)  => OCEAN(ng) % e_vbar(is:ie,js:je,        &
-     &                                              TimeIndex)
+            S%zeta(is:,js:) => OCEAN(ng)%e_zeta(is:ie,js:je,            &
+     &                                          TimeIndex)
+            S%ubar(is:,js:) => OCEAN(ng)%e_ubar(is:ie,js:je,            &
+     &                                          TimeIndex)
+            S%vbar(is:,js:) => OCEAN(ng)%e_vbar(is:ie,js:je,            &
+     &                                          TimeIndex)
 # ifdef SOLVE3D
-            my_t(is:,js:,ks:,ls:) => OCEAN(ng) % e_t(is:ie,js:je,ks:ke, &
-     &                                               TimeIndex,ls:le)
-            my_u(is:,js:,ks:)     => OCEAN(ng) % e_u(is:ie,js:je,ks:ke, &
-     &                                               TimeIndex)
-            my_v(is:,js:,ks:)     => OCEAN(ng) % e_v(is:ie,js:je,ks:ke, &
-     &                                               TimeIndex)
+            S%t(is:,js:,ks:,ls:) => OCEAN(ng)%e_t(is:ie,js:je,ks:ke,    &
+     &                                            TimeIndex,ls:le)
+            S%u(is:,js:,ks:)     => OCEAN(ng)%e_u(is:ie,js:je,ks:ke,    &
+     &                                            TimeIndex)
+            S%v(is:,js:,ks:)     => OCEAN(ng)%e_v(is:ie,js:je,ks:ke,    &
+     &                                            TimeIndex)
 # endif
             IF (Master) WRITE (stdout,10) 'e_state', TimeIndex
           ELSE
@@ -243,13 +248,13 @@
     defined FORCING_SV      || defined HESSIAN_FSV
         CASE (7)
           IF (associated(OCEAN(ng)%f_zeta)) THEN
-            my_zeta => OCEAN(ng)%f_zeta
-            my_ubar => OCEAN(ng)%f_ubar
-            my_vbar => OCEAN(ng)%f_vbar
+            S%zeta => OCEAN(ng)%f_zeta
+            S%ubar => OCEAN(ng)%f_ubar
+            S%vbar => OCEAN(ng)%f_vbar
 # ifdef SOLVE3D
-            my_t    => OCEAN(ng)%f_t
-            my_u    => OCEAN(ng)%f_u
-            my_v    => OCEAN(ng)%f_v
+            S%t    => OCEAN(ng)%f_t
+            S%u    => OCEAN(ng)%f_u
+            S%v    => OCEAN(ng)%f_v
 # endif
             IF (Master) WRITE (stdout,30) 'f_state'
           ELSE
@@ -261,19 +266,19 @@
     defined FORCING_SV      || defined HESSIAN_FSV
         CASE (19)
           IF (associated(OCEAN(ng)%f_zetaG)) THEN
-            my_zeta(is:,js:)  => OCEAN(ng)%f_zetaG(is:ie,js:je,         &
-     &                                             TimeIndex)
-            my_ubar(is:,js:)  => OCEAN(ng)%f_ubarG(is:ie,js:je,         &
-     &                                             TimeIndex)
-            my_vbar(is:,js:)  => OCEAN(ng)%f_vbarG(is:ie,js:je,         &
-     &                                             TimeIndex)
+            S%zeta(is:,js:) => OCEAN(ng)%f_zetaG(is:ie,js:je,           &
+     &                                           TimeIndex)
+            S%ubar(is:,js:) => OCEAN(ng)%f_ubarG(is:ie,js:je,           &
+     &                                            TimeIndex)
+            S%vbar(is:,js:) => OCEAN(ng)%f_vbarG(is:ie,js:je,           &
+     &                                           TimeIndex)
 # ifdef SOLVE3D
-            my_t(is:,js:,ks:,ls:) => OCEAN(ng)%f_tG(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex,ls:le)
-            my_u(is:,js:,ks:)     => OCEAN(ng)%f_uG(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex)
-            my_v(is:,js:,ks:)     => OCEAN(ng)%f_vG(is:ie,js:je,ks:ke,  &
-     &                                              TimeIndex)
+            S%t(is:,js:,ks:,ls:) => OCEAN(ng)%f_tG(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex,ls:le)
+            S%u(is:,js:,ks:)     => OCEAN(ng)%f_uG(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex)
+            S%v(is:,js:,ks:)     => OCEAN(ng)%f_vG(is:ie,js:je,ks:ke,   &
+     &                                             TimeIndex)
 # endif
             IF (Master) WRITE (stdout,10) 'fG_state', TimeIndex
           ELSE
@@ -293,22 +298,25 @@
       RETURN
       END SUBROUTINE state_assign
 !     
-!***********************************************************************
-      SUBROUTINE state_unassign
-!***********************************************************************
-!
 !-----------------------------------------------------------------------
-!  Nullify temporary work state variables.
-!-----------------------------------------------------------------------
+!  It clears the temporary state, S, associations from the borrowed
+!  ROMS state vector pointers.
 !
-      IF (associated(my_zeta)) nullify (my_zeta)
-      IF (associated(my_ubar)) nullify (my_ubar)
-      IF (associated(my_vbar)) nullify (my_vbar)
+      SUBROUTINE state_unassign (S)
+!
+      TYPE (state_clone), intent(inout) :: S         ! cloned state
+!
+!  Deassociate temporary work state, S, variables.
+!
+      IF (associated(S%zeta)) nullify (S%zeta)
+      IF (associated(S%ubar)) nullify (S%ubar)
+      IF (associated(S%vbar)) nullify (S%vbar)
 #ifdef SOLVE3D
-      IF (associated(my_t))    nullify (my_t)
-      IF (associated(my_u))    nullify (my_u)
-      IF (associated(my_v))    nullify (my_v)
+      IF (associated(S%u))    nullify (S%u)
+      IF (associated(S%v))    nullify (S%v)
+      IF (associated(S%t))    nullify (S%t)
 #endif
+!
       IF (Master) WRITE(stdout,10)
  10   FORMAT (/,2x,'STATE_UNASSIGN   - Work state variables ',          &
      &        'pointers nullified.',/)
