@@ -1159,6 +1159,11 @@
 !                                                                      !
 !=======================================================================
 
+# if defined OBSERVATIONS && defined IODA_OBS
+!
+      USE roms_obs_mod, ONLY : obs_deallocate,                          &
+     &                         obs_store
+# endif
 # ifdef OBSERVATIONS
 !
 !-----------------------------------------------------------------------
@@ -1168,6 +1173,15 @@
       IF (allocated(FOURDVAR)) THEN
         deallocate (FOURDVAR)
       END IF
+
+#  ifdef IODA_OBS
+!
+!-----------------------------------------------------------------------
+!  Deallocate the observations CLASS objects
+!-----------------------------------------------------------------------
+!
+      CALL obs_deallocate (obs_store)
+#  endif
 !
 !-----------------------------------------------------------------------
 !  Deallocate model and observation variables.
@@ -1189,6 +1203,7 @@
 
       IF (associated(ObsErr)) THEN
 #  ifdef IODA_OBS
+        deallocate (ObsErr)
         nullify (ObsErr)
 #  else
         deallocate (ObsErr)
@@ -1215,6 +1230,7 @@
 
       IF (associated(ObsVal)) THEN
 #  ifdef IODA_OBS
+        deallocate (ObsVal)
         nullify (ObsVal)
 #  else
         deallocate (ObsVal)

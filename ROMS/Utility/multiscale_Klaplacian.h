@@ -5546,14 +5546,14 @@
             DO j=Jmin-1,Jmax+1
 !^            Awrk(j)=A(j)
 !^
-              ad_Awrk(j)=ad_A(j)
+              ad_A(j)=ad_A(j)+ad_Awrk(j)
               ad_Awrk(j)=0.0_r8
             END DO
           CASE (isouth, inorth)
             DO i=Imin-1,Imax+1
 !^            Awrk(i)=A(i)
 !^
-              ad_Awrk(i)=ad_A(i)
+              ad_A(i)=ad_A(i)+ad_Awrk(i)
               ad_Awrk(i)=0.0_r8
             END DO
         END SELECT
@@ -6466,7 +6466,8 @@
             DO j=Jmin-1,Jmax+1
 !^            Awrk(j,k)=A(j,k)
 !^
-              ad_Awrk(j,k)=ad_A(j,k)
+              ad_A(j,k)=ad_A(j,k)+ad_Awrk(j,k)
+              ad_Awrk(j,k)=0.0_r8
             END DO
           END DO
         ELSE IF ((ibry.eq.isouth).or.(ibry.eq.inorth)) THEN
@@ -6474,7 +6475,8 @@
             DO i=Imin-1,Imax+1
 !^            Awrk(i,k)=A(i,k)
 !^
-              ad_Awrk(i,k)=ad_A(i,k)
+              ad_A(i,k)=ad_A(i,k)+ad_Awrk(i,k)
+              ad_Awrk(i,k)=0.0_r8
             END DO
           END DO
         END IF

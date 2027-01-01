@@ -471,6 +471,54 @@
         IF (.not.allocated(MSB)) allocate ( MSB(Ngrids) )
       END IF
 !
+!  Initialize pointers so their association status is not undefined
+!  before using ASSOCIATED inquiring function.
+!
+      MSB(ng)%zeta_eigen     => NULL()
+      MSB(ng)%ubar_eigen     => NULL()
+      MSB(ng)%vbar_eigen     => NULL()
+# ifdef ADJUST_WSTRESS
+      MSB(ng)%sustr_eigen    => NULL()
+      MSB(ng)%svstr_eigen    => NULL()
+# endif
+# ifdef SOLVE3D
+      MSB(ng)%u_eigen        => NULL()
+      MSB(ng)%v_eigen        => NULL()
+      MSB(ng)%t_eigen        => NULL()
+#  ifdef ADJUST_STFLUX
+      MSB(ng)%stflux_eigen   => NULL()
+#  endif
+# endif
+# ifdef ADJUST_BOUNDARY
+!
+      MSB(ng)%zeta_obc_eigen => NULL()
+      MSB(ng)%ubar_obc_eigen => NULL()
+      MSB(ng)%vbar_obc_eigen => NULL()
+#  ifdef SOLVE3D
+      MSB(ng)%u_obc_eigen    => NULL()
+      MSB(ng)%v_obc_eigen    => NULL()
+      MSB(ng)%t_obc_eigen    => NULL()
+#  endif
+# endif
+# ifdef NONUNIFORM_SCALES
+!
+      MSB(ng)%zeta_Bcorr     => NULL()
+      MSB(ng)%ubar_Bcorr     => NULL()
+      MSB(ng)%vbar_Bcorr     => NULL()
+#  ifdef ADJUST_WSTRESS
+      MSB(ng)%sustr_Bcorr    => NULL()
+      MSB(ng)%svstr_Bcorr    => NULL()
+#  endif
+#  ifdef SOLVE3D
+      MSB(ng)%u_Bcorr        => NULL()
+      MSB(ng)%v_Bcorr        => NULL()
+      MSB(ng)%t_Bcorr        => NULL()
+#   ifdef ADJUST_STFLUX
+      MSB(ng)%stflux_Bcorr   => NULL()
+#   endif
+#  endif
+# endif
+!
 !  Create mutiscale background-error convariance object.
 !
       CALL multiscale_create (MSB(ng), ng, tile)
@@ -485,10 +533,298 @@
 !
       integer,            intent(in   ) :: ng       ! nested grid
 !
-!  Deallocate background-error ocovariance derived-type structure.
-!  Note that it also deallocates its internal arrays.
+!  Deallocate parameters.
 !
-      IF (ng.eq.1) THEN
+      IF (allocated(MSB(ng)%Mlap)) THEN
+        deallocate (MSB(ng)%Mlap)
+      END IF
+
+      IF (allocated(MSB(ng)%NiterCG)) THEN
+        deallocate (MSB(ng)%NiterCG)
+      END IF
+
+      IF (allocated(MSB(ng)%NiterCI)) THEN
+        deallocate (MSB(ng)%NiterCI)
+      END IF
+
+      IF (allocated(MSB(ng)%Bwgt)) THEN
+        deallocate (MSB(ng)%Bwgt)
+      END IF
+!
+!  Deallocate the maximum and minimum eigenvalues of the K-Laplacian.
+!
+      IF (associated(MSB(ng)%zeta_eigen)) THEN
+        deallocate (MSB(ng)%zeta_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%ubar_eigen)) THEN
+        deallocate (MSB(ng)%ubar_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%vbar_eigen)) THEN
+        deallocate (MSB(ng)%vbar_eigen)
+      END IF
+
+# ifdef ADJUST_WSTRESS
+!
+      IF (associated(MSB(ng)%sustr_eigen)) THEN
+        deallocate (MSB(ng)%sustr_eigen)
+      END IF
+!
+      IF (associated(MSB(ng)%svstr_eigen)) THEN
+        deallocate (MSB(ng)%svstr_eigen)
+      END IF
+# endif
+
+# ifdef SOLVE3D
+!
+      IF (associated(MSB(ng)%u_eigen)) THEN
+        deallocate (MSB(ng)%u_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%v_eigen)) THEN
+        deallocate (MSB(ng)%v_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%t_eigen)) THEN
+        deallocate (MSB(ng)%t_eigen)
+      END IF
+
+#  ifdef ADJUST_STFLUX
+!
+      IF (associated(MSB(ng)%stflux_eigen)) THEN
+        deallocate (MSB(ng)%stflux_eigen)
+      END IF
+#  endif
+# endif
+
+# ifdef ADJUST_BOUNDARY
+!
+      IF (associated(MSB(ng)%zeta_obc_eigen)) THEN
+        deallocate (MSB(ng)%zeta_obc_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%ubar_obc_eigen)) THEN
+        deallocate (MSB(ng)%ubar_obc_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%vbar_obc_eigen)) THEN
+        deallocate (MSB(ng)%vbar_obc_eigen)
+      END IF
+
+#  ifdef SOLVE3D
+!
+      IF (associated(MSB(ng)%u_obc_eigen)) THEN
+        deallocate (MSB(ng)%u_obc_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%v_obc_eigen)) THEN
+        deallocate (MSB(ng)%v_obc_eigen)
+      END IF
+
+      IF (associated(MSB(ng)%t_obc_eigen)) THEN
+        deallocate (MSB(ng)%t_obc_eigen)
+      END IF
+#  endif
+# endif
+!
+!  Deallocate K-Laplacian Conjugate Gradient (CG) solver horizontal
+!  arrays.
+!
+      IF (allocated(MSB(ng)%cg2d_p)) THEN
+        deallocate (MSB(ng)%cg2d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%cg2d_q)) THEN
+        deallocate (MSB(ng)%cg2d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%cg2d_r)) THEN
+        deallocate (MSB(ng)%cg2d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%cg2d_x)) THEN
+        deallocate (MSB(ng)%cg2d_x)
+      END IF
+
+# ifdef ADJUST_BOUNDARY
+!
+      IF (allocated(MSB(ng)%cgB1d_p)) THEN
+        deallocate (MSB(ng)%cgB1d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%cgB1d_q)) THEN
+        deallocate (MSB(ng)%cgB1d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%cgB1d_r)) THEN
+        deallocate (MSB(ng)%cgB1d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%cgB1d_x)) THEN
+        deallocate (MSB(ng)%cgB1d_x)
+      END IF
+
+#  ifdef SOLVE3D
+!
+      IF (allocated(MSB(ng)%cgB2d_p)) THEN
+        deallocate (MSB(ng)%cgB2d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%cgB2d_q)) THEN
+        deallocate (MSB(ng)%cgB2d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%cgB2d_r)) THEN
+        deallocate (MSB(ng)%cgB2d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%cgB2d_x)) THEN
+        deallocate (MSB(ng)%cgB2d_x)
+      END IF
+#  endif
+# endif
+
+# ifdef SOLVE3D
+!
+      IF (allocated(MSB(ng)%cg3d_p)) THEN
+        deallocate (MSB(ng)%cg3d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%cg3d_q)) THEN
+        deallocate (MSB(ng)%cg3d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%cg3d_r)) THEN
+        deallocate (MSB(ng)%cg3d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%cg3d_x)) THEN
+        deallocate (MSB(ng)%cg3d_x)
+      END IF
+# endif
+!
+!  Deallocate Chebyshev iterations (CI) solver horizontal arrays.
+!
+      IF (allocated(MSB(ng)%ci2d_p)) THEN
+        deallocate (MSB(ng)%ci2d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%ci2d_q)) THEN
+        deallocate (MSB(ng)%ci2d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%ci2d_r)) THEN
+        deallocate (MSB(ng)%ci2d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%ci2d_x)) THEN
+        deallocate (MSB(ng)%ci2d_x)
+      END IF
+
+# ifdef ADJUST_BOUNDARY
+!
+      IF (allocated(MSB(ng)%ciB1d_p)) THEN
+        deallocate (MSB(ng)%ciB1d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%ciB1d_q)) THEN
+        deallocate (MSB(ng)%ciB1d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%ciB1d_r)) THEN
+        deallocate (MSB(ng)%ciB1d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%ciB1d_x)) THEN
+        deallocate (MSB(ng)%ciB1d_x)
+      END IF
+
+#  ifdef SOLVE3D
+!
+      IF (allocated(MSB(ng)%ciB2d_p)) THEN
+        deallocate (MSB(ng)%ciB2d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%ciB2d_q)) THEN
+        deallocate (MSB(ng)%ciB2d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%ciB2d_r)) THEN
+        deallocate (MSB(ng)%ciB2d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%ciB2d_x)) THEN
+        deallocate (MSB(ng)%ciB2d_x)
+      END IF
+#  endif
+# endif
+
+# ifdef SOLVE3D
+!
+      IF (allocated(MSB(ng)%ci3d_p)) THEN
+        deallocate (MSB(ng)%ci3d_p)
+      END IF
+
+      IF (allocated(MSB(ng)%ci3d_q)) THEN
+        deallocate (MSB(ng)%ci3d_q)
+      END IF
+
+      IF (allocated(MSB(ng)%ci3d_r)) THEN
+        deallocate (MSB(ng)%ci3d_r)
+      END IF
+
+      IF (allocated(MSB(ng)%ci3d_x)) THEN
+        deallocate (MSB(ng)%ci3d_x)
+      END IF
+# endif
+
+# ifdef NONUNIFORM_SCALES
+!
+!  Deallocale spatially varying horizontal scales.
+!
+      IF (associated(MSB(ng)%zeta_Bcorr)) THEN
+        deallocate (MSB(ng)%zeta_Bcorr)
+      END IF
+
+      IF (associated(MSB(ng)%ubar_Bcorr)) THEN
+        deallocate (MSB(ng)%ubar_Bcorr)
+      END IF
+
+      IF (associated(MSB(ng)%vbar_Bcorr)) THEN
+        deallocate (MSB(ng)%vbar_Bcorr)
+      END IF
+
+#  ifdef ADJUST_WSTRESS
+!
+      IF (associated(MSB(ng)%sustr_Bcorr)) THEN
+        deallocate (MSB(ng)%sustr_Bcorr)
+      END IF
+
+      IF (associated(MSB(ng)%svstr_Bcorr)) THEN
+        deallocate (MSB(ng)%svstr_Bcorr)
+      END IF
+#  endif
+
+#  ifdef SOLVE3D
+!
+      IF (associated(MSB(ng)%u_Bcorr)) THEN
+        deallocate (MSB(ng)%u_Bcorr)
+      END IF
+
+      IF (associated(MSB(ng)%v_Bcorr)) THEN
+        deallocate (MSB(ng)%v_Bcorr)
+      END IF
+
+      IF (associated(MSB(ng)%t_Bcorr)) THEN
+        deallocate (MSB(ng)%t_Bcorr)
+      END IF
+#  endif
+# endif
+!
+!  Deallocate derived-type structure array.
+!
+      IF (ng.eq.Ngrids) THEN
         IF (allocated(MSB)) deallocate (MSB)
       END IF
 !
@@ -580,21 +916,18 @@
 !
 !  Allocate the maximum and minimum eigenvalues of the K-Laplacian.
 !
-      nullify (self % zeta_eigen)
       IF (.not.associated(self % zeta_eigen)) THEN
         allocate ( self % zeta_eigen(Mlap,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*Nscale(ng)*2,r8)
         self % zeta_eigen = IniVal
       END IF
 !
-      nullify (self % ubar_eigen)
       IF (.not.associated(self % ubar_eigen)) THEN
         allocate ( self % ubar_eigen(Mlap,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*Nscale(ng)*2,r8)
         self % ubar_eigen = IniVal
       END IF
 !
-      nullify (self % vbar_eigen)
       IF (.not.associated(self % vbar_eigen)) THEN
         allocate ( self % vbar_eigen(Mlap,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*Nscale(ng)*2,r8)
@@ -603,14 +936,12 @@
 
 # ifdef ADJUST_WSTRESS
 !
-      nullify (self % sustr_eigen)
       IF (.not.associated(self % sustr_eigen)) THEN
         allocate ( self % sustr_eigen(Mlap,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*Nscale(ng)*2,r8)
         self % sustr_eigen = IniVal
       END IF
 !
-      nullify (self % svstr_eigen)
       IF (.not.associated(self % svstr_eigen)) THEN
         allocate ( self % svstr_eigen(Mlap,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*Nscale(ng)*2,r8)
@@ -620,21 +951,18 @@
 
 # ifdef SOLVE3D
 !
-      nullify (self % u_eigen)
       IF (.not.associated(self % u_eigen)) THEN
         allocate ( self % u_eigen(Mlap,N(ng),Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*N(ng)*Nscale(ng)*2,r8)
         self % u_eigen = IniVal
       END IF
 !
-      nullify (self % v_eigen)
       IF (.not.associated(self % v_eigen)) THEN
         allocate ( self % v_eigen(Mlap,N(ng),Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*N(ng)*Nscale(ng)*2,r8)
         self % v_eigen = IniVal
       END IF
 !
-      nullify (self % t_eigen)
       IF (.not.associated(self % t_eigen)) THEN
         allocate ( self % t_eigen(Mlap,N(ng),Nscale(ng),2,NT(ng)) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*N(ng)*Nscale(ng)*2*NT(ng),r8)
@@ -643,7 +971,6 @@
 
 #  ifdef ADJUST_STFLUX
 !
-      nullify (self % stflux_eigen)
       IF (.not.associated(self % stflux_eigen)) THEN
         allocate ( self % stflux_eigen(Mlap,Nscale(ng),2,NT(ng)) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*Nscale(ng)*2*NT(ng),r8)
@@ -654,21 +981,18 @@
 
 # ifdef ADJUST_BOUNDARY
 !
-      nullify (self % zeta_obc_eigen)
       IF (.not.associated(self % zeta_obc_eigen)) THEN
         allocate ( self % zeta_obc_eigen(Mlap,4,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*4*Nscale(ng)*2,r8)
         self % zeta_obc_eigen = IniVal
       END IF
 !
-      nullify (self % ubar_obc_eigen)
       IF (.not.associated(self % ubar_obc_eigen)) THEN
         allocate ( self % ubar_obc_eigen(Mlap,4,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*4*Nscale(ng)*2,r8)
         self % ubar_obc_eigen = IniVal
       END IF
 !
-      nullify (self % vbar_obc_eigen)
       IF (.not.associated(self % vbar_obc_eigen)) THEN
         allocate ( self % vbar_obc_eigen(Mlap,4,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*4*Nscale(ng)*2,r8)
@@ -677,21 +1001,18 @@
 
 #  ifdef SOLVE3D
 !
-      nullify (self % u_obc_eigen)
       IF (.not.associated(self % u_obc_eigen)) THEN
         allocate ( self % u_obc_eigen(Mlap,N(ng),4,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*N(ng)*4*Nscale(ng)*2,r8)
         self % u_obc_eigen = IniVal
       END IF
 !
-      nullify (self % v_obc_eigen)
       IF (.not.associated(self % v_obc_eigen)) THEN
         allocate ( self % v_obc_eigen(Mlap,N(ng),4,Nscale(ng),2) )
         Dmem(ng)=Dmem(ng)+REAL(Mlap*N(ng)*4*Nscale(ng)*2,r8)
         self % v_obc_eigen = IniVal
       END IF
 !
-      nullify (self % t_obc_eigen)
       IF (.not.associated(self % t_obc_eigen)) THEN
         allocate ( self % t_obc_eigen(Mlap,N(ng),4,Nscale(ng),2,        &
      &                                NT(ng)) )
@@ -702,7 +1023,7 @@
 # endif
 !
 !  K-Laplacian Conjugate Gradient (CG) iterative solver horizontal
-!  vectors.
+!  arrays.
 !
       IF (.not.allocated(self % cg2d_p)) THEN
         allocate ( self % cg2d_p(LBi:UBi,LBj:UBj) )
@@ -797,7 +1118,7 @@
       END IF
 # endif
 !
-!  Chebyshev iterations (CI) polynomial-based solver horizontal vectors.
+!  Chebyshev iterations (CI) polynomial-based solver horizontal arrays.
 !
       IF (.not.allocated(self % ci2d_p)) THEN
         allocate ( self % ci2d_p(LBi:UBi,LBj:UBj) )
@@ -897,21 +1218,18 @@
 !  Spatially varying isotropic or anisotropic horizontal Daley length
 !  scales.
 !
-      nullify (self % zeta_Bcorr)
       IF (.not.associated(self % zeta_Bcorr)) THEN
         allocate ( self % zeta_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng)) )
         Dmem(ng)=Dmem(ng)+size2d*REAL(2*Nscale(ng),r8)
         self % zeta_Bcorr = IniVal
       END IF
 !
-      nullify (self % ubar_Bcorr)
       IF (.not.associated(self % ubar_Bcorr)) THEN
         allocate ( self % ubar_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng)) )
         Dmem(ng)=Dmem(ng)+size2d*REAL(2*Nscale(ng),r8)
         self % ubar_Bcorr = IniVal
       END IF
 !
-      nullify (self % vbar_Bcorr)
       IF (.not.associated(self % vbar_Bcorr)) THEN
         allocate ( self % vbar_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng)) )
         Dmem(ng)=Dmem(ng)+size2d*REAL(2*Nscale(ng),r8)
@@ -920,14 +1238,12 @@
 
 #  ifdef ADJUST_WSTRESS
 !
-      nullify (self % sustr_Bcorr)
       IF (.not.associated(self % sustr_Bcorr)) THEN
         allocate ( self % sustr_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng)) )
         Dmem(ng)=Dmem(ng)+size2d*REAL(2*Nscale(ng),r8)
         self % sustr_Bcorr = IniVal
       END IF
 !
-      nullify (self % svstr_Bcorr)
       IF (.not.associated(self % svstr_Bcorr)) THEN
         allocate ( self % svstr_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng)) )
         Dmem(ng)=Dmem(ng)+size2d*REAL(2*Nscale(ng),r8)
@@ -937,21 +1253,18 @@
 
 #  ifdef SOLVE3D
 !
-      nullify (self % u_Bcorr)
       IF (.not.associated(self % u_Bcorr)) THEN
         allocate ( self % u_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng)) )
         Dmem(ng)=Dmem(ng)+size2d*REAL(2*Nscale(ng),r8)
         self % u_Bcorr = IniVal
       END IF
 !
-      nullify (self % v_Bcorr)
       IF (.not.associated(self % v_Bcorr)) THEN
         allocate ( self % v_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng)) )
         Dmem(ng)=Dmem(ng)+size2d*REAL(2*Nscale(ng),r8)
         self % v_Bcorr = IniVal
       END IF
 !
-      nullify (self % t_Bcorr)
       IF (.not.associated(self % t_Bcorr)) THEN
         allocate ( self % t_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng),         &
      &                            NT(ng)) )
@@ -961,7 +1274,6 @@
 
 #   ifdef ADJUST_STFLUX
 !
-      nullify (self % stflux_Bcorr)
       IF (.not.associated(self % stflux_Bcorr)) THEN
         allocate ( self % stflux_Bcorr(LBi:UBi,LBj:UBj,2,Nscale(ng),    &
      &                                 NT(ng)) )
@@ -1002,7 +1314,7 @@
 !
 ! <><><> CLASS MULTISCALE:  Process Correlation Scales  <><><><><><><><>
 !
-!  Read and load spatially-varying, background-error correlation 
+!  Read and load spatially-varying, background-error correlation
 !  horizontal length scales (Daley, 1992) from input NetCDF file.
 !
 !  Currently, there is not depth dependency for the horizontal length
@@ -1017,7 +1329,7 @@
       integer,            intent(in   ) :: model     ! kernel ID
 !
       logical                           :: foundit
-!                            
+!
       integer                           :: LBi, UBi, LBj, UBj
       integer                           :: is, ie, js, je
       integer                           :: IDmeta, Nscale, Vsize(4)
@@ -1191,7 +1503,7 @@
                 END IF
                 exit_flag=2
                 ioerror=status
-                RETURN              
+                RETURN
               END IF
 !
               Fvalue(1)=MINVAL(Bscale(:,:,1),                           &
@@ -1223,7 +1535,7 @@
             END IF LREAD_CORRELATION
           END DO MS_LOOP
         END IF
-      END DO CONTROL_VAR        
+      END DO CONTROL_VAR
 !
   10  FORMAT (/,2x,'MULTISCALE_GET_SCALES - Unable to open input',      &
      &        ' NetCDF file: ',a)
@@ -1248,7 +1560,7 @@
 !  It prints valuable diagnostic information about the convergence of
 !  the CG and CI algorithms for tuning the implicit multiscale diffusion
 !  operator.
-!  
+!
       FUNCTION multiscale_print (ng, ifield, ms, iterDiff, Ndiff,       &
      &                           iter, Niter, label, deps,              &
      &                           level, boundary) RESULT (status)
@@ -1314,13 +1626,13 @@
      &        ', boundary = ',i0,/)
   20  FORMAT (a,': Convergence for ''',a,'''', ', B-MultiScale = ',i0,/)
   30  FORMAT (7x,'K-LAP  => iterDiff = ',i3.3,2x,'iter = ',i3.3,2x,     &
-     &        'deps = ',1p,e12.5,2x,'level = ',i0) 
+     &        'deps = ',1p,e12.5,2x,'level = ',i0)
   40  FORMAT (7x,'K-LAP  => iterDiff = ',i3.3,2x,'iter = ',i3.3,2x,     &
-     &        'deps = ',1p,e12.5) 
+     &        'deps = ',1p,e12.5)
   50  FORMAT (7x,'K-DIFF => iterDiff = ',i3.3,2x,'iter = ',i3.3,2x,     &
-     &        'deps = ',1p,e12.5,2x,'level = ',i0) 
+     &        'deps = ',1p,e12.5,2x,'level = ',i0)
   60  FORMAT (7x,'K-DIFF => iterDiff = ',i3.3,2x,'iter = ',i3.3,2x,     &
-     &        'deps = ',1p,e12.5) 
+     &        'deps = ',1p,e12.5)
 !
       RETURN
       END FUNCTION multiscale_print
@@ -1330,7 +1642,7 @@
 !
 !-----------------------------------------------------------------------
 !  It computes the dot product between two 1D tiled boundary vectors.
-!  
+!
       FUNCTION dot_prod_1d (ng, tile, model, ctype, ibry,               &
      &                      LBij, UBij, B1, B2) RESULT (DotProd)
 !
@@ -1430,7 +1742,7 @@
 !
 !-----------------------------------------------------------------------
 !  It compute the dot product between two 2D tiled arrays.
-!  
+!
       FUNCTION dot_prod_2d (ng, tile, model, ctype,                     &
      &                      LBi, UBi, LBj, UBj, A1, A2) RESULT (DotProd)
 !

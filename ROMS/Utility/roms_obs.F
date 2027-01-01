@@ -231,7 +231,6 @@
         PROCEDURE :: aggregate_i      => obs_pool_aggregate_i
         PROCEDURE :: aggregate_r      => obs_pool_aggregate_r
         PROCEDURE :: create           => obs_pool_create
-        PROCEDURE :: destroy          => obs_pool_destroy
         PROCEDURE :: get              => obs_pool_get
         PROCEDURE :: has              => obs_pool_has
         PROCEDURE :: load_ioda        => obs_pool_load_ioda
@@ -261,6 +260,7 @@
 !
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 !
+      PUBLIC  :: obs_deallocate
       PUBLIC  :: obs_initialize
 !
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -306,6 +306,36 @@
       RETURN
       END SUBROUTINE obs_initialize
 !
+!-----------------------------------------------------------------------
+!  It deallocates the observations objects.
+!
+      SUBROUTINE obs_deallocate (self)
+!
+      CLASS (obs_pool), intent(inout) :: self     ! observation set
+!
+      integer                         :: i, npool
+!
+!  Deallocate observation pool object independent array(s).
+!
+      IF (allocated(self%stateID)) deallocate (self%stateID)
+!
+!  Deallocate data object for each member of the observation pool.
+!
+      IF (allocated(self%pool)) THEN
+        npool=SIZE(self%pool)
+!
+        DO i=1,npool
+          CALL self%pool(i)%destroy ()
+        END DO
+      END IF
+!
+!  Deallocate itself.
+!
+      IF (allocated(self%pool)) deallocate (self%pool)
+!
+      RETURN
+      END SUBROUTINE obs_deallocate
+!
 !<><><><><><><><><><><><><><><><><><><><><><><><>  CLASS OBS_DATA <><><>
 !
 !  It destroys a observation data object.
@@ -316,38 +346,109 @@
 
 !  Deallocate observation data object variables.
 !
-      IF (allocated(self%pack_mapping)) deallocate (self%pack_mapping)
-      IF (allocated(self%provenance))   deallocate (self%provenance)
-      IF (allocated(self%dateTime))     deallocate (self%dateTime)
-      IF (allocated(self%lon))          deallocate (self%lon)
-      IF (allocated(self%lat))          deallocate (self%lat)
-      IF (allocated(self%depth))        deallocate (self%depth)
-      IF (allocated(self%time))         deallocate (self%time)
-      IF (allocated(self%stateID))      deallocate (self%stateID)
-      IF (allocated(self%surveyIndex))  deallocate (self%surveyIndex)
-      IF (allocated(self%surveyTime))   deallocate (self%surveyTime)
-      IF (allocated(self%vars))         deallocate (self%vars)
-      IF (allocated(self%Xgrid))        deallocate (self%Xgrid)
-      IF (allocated(self%Ygrid))        deallocate (self%Ygrid)
-      IF (allocated(self%Zgrid))        deallocate (self%Zgrid)
+      IF (allocated(self%provenance)) THEN
+        deallocate (self%provenance)
+      END IF
+      IF (allocated(self%dateTime)) THEN
+        deallocate (self%dateTime)
+      END IF
+      IF (allocated(self%stateID)) THEN
+        deallocate (self%stateID)
+      END IF
+      IF (allocated(self%surveyIndex)) THEN
+        deallocate (self%surveyIndex)
+      END IF
+      IF (allocated(self%TimeStr)) THEN
+        deallocate (self%TimeStr)
+      END IF
+      IF (allocated(self%TimeEnd)) THEN
+        deallocate (self%TimeEnd)
+      END IF
+      IF (allocated(self%pack_mapping)) THEN
+        deallocate (self%pack_mapping)
+      END IF
+      IF (allocated(self%spatialAverage)) THEN
+        deallocate (self%spatialAverage)
+      END IF
 !
-      IF (allocated(self%error))        deallocate (self%error)
-      IF (allocated(self%value))        deallocate (self%value)
+      IF (allocated(self%lon)) THEN
+        deallocate (self%lon)
+      END IF
+      IF (allocated(self%lat)) THEN
+        deallocate (self%lat)
+      END IF
+      IF (allocated(self%depth)) THEN
+        deallocate (self%depth)
+      END IF
+      IF (allocated(self%time)) THEN
+        deallocate (self%time)
+      END IF
+      IF (allocated(self%surveyTime)) THEN
+        deallocate (self%surveyTime)
+      END IF
 !
-      IF (allocated(self%error_avg))    deallocate (self%error_avg)
-      IF (allocated(self%error_hash))   deallocate (self%error_hash)
-      IF (allocated(self%error_min))    deallocate (self%error_min)
-      IF (allocated(self%error_max))    deallocate (self%error_max)
-
-      IF (allocated(self%value_avg))    deallocate (self%value_avg)
-      IF (allocated(self%value_hash))   deallocate (self%value_hash)
-      IF (allocated(self%value_min))    deallocate (self%value_min)
-      IF (allocated(self%value_max))    deallocate (self%value_max)
+      IF (allocated(self%Xgrid)) THEN
+        deallocate (self%Xgrid)
+      END IF
+      IF (allocated(self%Ygrid)) THEN
+        deallocate (self%Ygrid)
+      END IF
+      IF (allocated(self%Zgrid)) THEN
+        deallocate (self%Zgrid)
+      END IF
 !
-      IF (allocated(self%name))         deallocate (self%name)
-      IF (allocated(self%vname))        deallocate (self%vname)
-      IF (allocated(self%ncname_inp))   deallocate (self%ncname_inp)
-      IF (allocated(self%ncname_out))   deallocate (self%ncname_out)
+      IF (allocated(self%error)) THEN
+        deallocate (self%error)
+      END IF
+      IF (allocated(self%value)) THEN
+        deallocate (self%value)
+      END IF
+      IF (allocated(self%vars)) THEN
+        deallocate (self%vars)
+      END IF
+!
+      IF (allocated(self%error_avg)) THEN
+        deallocate (self%error_avg)
+      END IF
+      IF (allocated(self%error_hash)) THEN
+        deallocate (self%error_hash)
+      END IF
+      IF (allocated(self%error_min)) THEN
+        deallocate (self%error_min)
+      END IF
+      IF (allocated(self%error_max)) THEN
+        deallocate (self%error_max)
+      END IF
+!
+      IF (allocated(self%value_avg)) THEN
+        deallocate (self%value_avg)
+      END IF
+      IF (allocated(self%value_hash)) THEN
+        deallocate (self%value_hash)
+      END IF
+      IF (allocated(self%value_min)) THEN
+        deallocate (self%value_min)
+      END IF
+      IF (allocated(self%value_max)) THEN
+        deallocate (self%value_max)
+      END IF
+!
+      IF (allocated(self%name)) THEN
+        deallocate (self%name)
+      END IF
+      IF (allocated(self%vname)) THEN
+        deallocate (self%vname)
+      END IF
+      IF (allocated(self%ncname_inp)) THEN
+        deallocate (self%ncname_inp)
+      END IF
+      IF (allocated(self%ncname_out)) THEN
+        deallocate (self%ncname_out)
+      END IF
+!
+      IF (allocated(self%group)) THEN
+        deallocate (self%group)
+      END IF
 !
       RETURN
       END SUBROUTINE obs_data_destroy
@@ -783,14 +884,14 @@
 !
       SUBROUTINE obs_pool_aggregate_i (self, ng, ObsVar, ObsData)
 !
-      CLASS (obs_pool),   intent(inout) :: self      ! observation set
-      integer,            intent(in   ) :: ng        ! nested grid
-      character (len=*),  intent(in   ) :: ObsVar    ! variable
-      integer, pointer,   intent(out  ) :: ObsData(:)
+      CLASS (obs_pool),    intent(inout) :: self      ! observation set
+      integer,             intent(in   ) :: ng        ! nested grid
+      character (len=*),   intent(in   ) :: ObsVar    ! variable
+      integer,    pointer, intent(inout) :: ObsData(:)
 !
-      integer                           :: nlocs, npool, nvars
-      integer                           :: my_ndatum
-      integer                           :: i, ic, j, k
+      integer                            :: nlocs, npool, nvars
+      integer                            :: my_ndatum
+      integer                            :: i, ic, j, k
 !
 !  Initialize.
 !
@@ -800,7 +901,10 @@
 !
 !  Allocate pointer.
 !
-      IF (associated(ObsData)) nullify (ObsData)
+      IF (associated(ObsData)) THEN
+        deallocate (ObsData)
+        nullify (ObsData)
+      END IF
       allocate ( ObsData(my_ndatum) )
       ObsData=0
 !
@@ -856,14 +960,14 @@
 !
       SUBROUTINE obs_pool_aggregate_r (self, ng, ObsVar, ObsData)
 !
-      CLASS (obs_pool),   intent(inout) :: self      ! observation set
-      integer,            intent(in   ) :: ng        ! nested grid
-      character (len=*),  intent(in   ) :: ObsVar    ! variable
-      real (r8), pointer, intent(out  ) :: ObsData(:)
+      CLASS (obs_pool),      intent(inout) :: self      ! obsvation set
+      integer,               intent(in   ) :: ng        ! nested grid
+      character (len=*),     intent(in   ) :: ObsVar    ! variable
+      real (r8),    pointer, intent(inout) :: ObsData(:)
 !
-      integer                           :: nlocs, npool, nvars
-      integer                           :: my_ndatum
-      integer                           :: i, ic, j, k
+      integer                              :: nlocs, npool, nvars
+      integer                              :: my_ndatum
+      integer                              :: i, ic, j, k
 !
 !  Initialize.
 !
@@ -873,7 +977,10 @@
 !
 !  Allocate pointer.
 !
-      IF (associated(ObsData)) nullify (ObsData)
+      IF (associated(ObsData)) THEN
+        deallocate (ObsData)
+        nullify (ObsData)
+      END IF
       allocate ( ObsData(my_ndatum) )
       ObsData=0.0_r8
 !
@@ -991,25 +1098,6 @@
 !
       RETURN
       END SUBROUTINE obs_pool_create
-!
-!-----------------------------------------------------------------------
-!  It destroys a set observation-type objects.
-!
-      SUBROUTINE obs_pool_destroy (self)
-!
-      CLASS (obs_pool), intent(inout) :: self     ! observation set
-!
-      integer :: i
-!
-!  Deallocate observation collection object.
-!
-      DO i=1,SIZE(self%pool)
-        CALL self%pool(i)%destroy ()
-      END DO
-      deallocate (self%pool)
-!
-      RETURN
-      END SUBROUTINE obs_pool_destroy
 !
 !-----------------------------------------------------------------------
 !  Given internal observation name, it returns an observation data
